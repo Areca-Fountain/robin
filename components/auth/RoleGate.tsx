@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { ROLE_LABEL, type AccountRole } from "@/lib/client-auth";
 import { useAccount } from "@/components/auth/useAccount";
@@ -51,11 +52,13 @@ export default function RoleGate({
   signInText,
   children,
 }: RoleGateProps) {
+  const router = useRouter();
   const { loading, account, error } = useAccount(registerAs);
 
   async function signOut() {
     await supabase.auth.signOut();
-    window.location.href = "/";
+    router.replace("/");
+    router.refresh();
   }
 
   async function signInWithGoogle() {

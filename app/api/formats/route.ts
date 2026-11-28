@@ -35,7 +35,7 @@ function str(value: unknown) {
 
 /**
  * POST /api/formats   (needs the Google login token)
- * Body: { action: "list" | "save" | "generate" | "delete", ... }
+ * Body: { action: "list" | "save" | "generate" | "duplicate" | "delete", ... }
  * Every member of the company (primary, secondary, team) can manage formats.
  */
 export async function POST(req: Request) {
@@ -100,6 +100,38 @@ export async function POST(req: Request) {
         return Response.json({ format: toFormat(data as FormatRow) });
       }
 
+      case "duplicate": {
+        if (!id) return bad("Choose a format to duplicate.");
+        const { data: source, error } = await supabase
+          .from("letter_formats")
+          .select(COLUMNS)
+          .eq("id", id)
+          .eq("company_id", ctx.companyId)
+          .maybeSingle();
+        if (error) throw error;
+        if (!source) return bad("Format not found.", 404);
+
+        const src = source as FormatRow;
+        const copyName = `${src.name} (Copy)`.slice(0, 80);
+
+        const { data: created, error: insertError } = await supabase
+          .from("letter_formats")
+          .insert({
+            company_id: ctx.companyId,
+            name: copyName,
+            body: src.body,
+            signer_name: src.signer_name,
+            signer_title: src.signer_title,
+            status: "Draft",
+            created_by: ctx.email,
+            updated_at: new Date().toISOString(),
+          })
+          .select(COLUMNS)
+          .single();
+        if (insertError) throw insertError;
+        return Response.json({ format: toFormat(created as FormatRow) });
+      }
+
       case "generate": {
         if (!id) return bad("Choose a format.");
         const { data: row, error } = await supabase
@@ -133,12 +165,14 @@ export async function POST(req: Request) {
 
       case "delete": {
         if (!id) return bad("Choose a format.");
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("letter_formats")
           .delete()
           .eq("id", id)
-          .eq("company_id", ctx.companyId);
+          .eq("company_id", ctx.companyId)
+          .select("id");
         if (error) throw error;
+        if (!data || data.length === 0) return bad("Format not found.", 404);
         return Response.json({ ok: true });
       }
 

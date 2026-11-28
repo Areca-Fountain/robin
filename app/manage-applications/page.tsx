@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { authedPost } from "@/lib/client-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -76,14 +77,23 @@ export default function AdminDashboardPage() {
     "ALL" | "Pending" | "Under Review" | "Verified" | "Rejected"
   >("ALL");
 
-  // Company Preview Modal States
+  // Company Preview & Edit Modal States
   const [selectedApp, setSelectedApp] = useState<CompanyApplication | null>(null);
   const [activeDocTab, setActiveDocTab] = useState<DocTab>("br");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingAppId, setDeletingAppId] = useState<string | null>(null);
 
-  // Registrar KYC Preview Modal State
+  const [editingApp, setEditingApp] = useState<CompanyApplication | null>(null);
+  const [editCompanyName, setEditCompanyName] = useState("");
+  const [editBrNumber, setEditBrNumber] = useState("");
+  const [editRepName, setEditRepName] = useState("");
+  const [editRepRole, setEditRepRole] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Registrar KYC Preview & Delete Modal States
   const [selectedRegistrar, setSelectedRegistrar] = useState<RegistrarProfile | null>(null);
   const [updatingRegistrarId, setUpdatingRegistrarId] = useState<string | null>(null);
+  const [deletingRegId, setDeletingRegId] = useState<string | null>(null);
 
   const [feedbackMsg, setFeedbackMsg] = useState<{
     type: "success" | "error";
@@ -92,9 +102,27 @@ export default function AdminDashboardPage() {
 
   const [adminEmail, setAdminEmail] = useState("");
 
+  // Helper for authenticated DELETE requests
+  const authedDelete = async (url: string, body: Record<string, unknown>) => {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return fetch(url, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  };
+
   // Loads everything through the admin-only API (the server checks ADMIN_EMAILS)
   const loadAdminData = useCallback(async () => {
     const res = await authedPost("/api/admin/overview");
+    if (res.status === 401 || res.status === 403) {
+      router.replace("/login");
+      throw new Error("Admin session unauthorized. Redirecting to login...");
+    }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error ?? "Failed to load admin data");
     return json as {
@@ -102,7 +130,7 @@ export default function AdminDashboardPage() {
       applications: CompanyApplication[];
       registrars: RegistrarProfile[];
     };
-  }, []);
+  }, [router]);
 
   // Manual refresh handler
   const fetchAllAdminData = useCallback(async () => {
@@ -195,6 +223,140 @@ export default function AdminDashboardPage() {
     setSelectedApp(updatedApp);
   };
 
+  // Open Edit Modal for Pending / Under Review Company Submission
+  const openEditModal = (app: CompanyApplication) => {
+    if (app.status === "Verified" || app.status === "Rejected") {
+      setFeedbackMsg({
+        type: "error",
+        text: "Only Pending or Under Review submissions can be edited.",
+      });
+      return;
+    }
+    setEditingApp(app);
+    setEditCompanyName(app.company_name);
+    setEditBrNumber(app.br_number);
+    setEditRepName(app.rep_name);
+    setEditRepRole(app.rep_role);
+  };
+
+  // Save Admin Metadata Edits
+  const handleSaveEditDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingApp) return;
+    setSavingEdit(true);
+    setFeedbackMsg(null);
+
+    try {
+      const res = await authedPost("/api/admin/applications", {
+        id: editingApp.id,
+        editDetails: {
+          company_name: editCompanyName,
+          br_number: editBrNumber,
+          rep_name: editRepName,
+          rep_role: editRepRole,
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Failed to update submission details");
+
+      setApplications((prev) =>
+        prev.map((item) =>
+          item.id === editingApp.id
+            ? {
+                ...item,
+                company_name: editCompanyName.trim(),
+                br_number: editBrNumber.trim(),
+                rep_name: editRepName.trim(),
+                rep_role: editRepRole.trim(),
+              }
+            : item
+        )
+      );
+      setEditingApp(null);
+      setFeedbackMsg({
+        type: "success",
+        text: `Updated submission details for "${editCompanyName.trim()}".`,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to save edits";
+      setFeedbackMsg({ type: "error", text: msg });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  // Delete Spam / Rejected Company Application (Verified companies are protected)
+  const handleDeleteApplication = async (app: CompanyApplication) => {
+    if (app.status === "Verified") {
+      setFeedbackMsg({
+        type: "error",
+        text: "Verified companies cannot be deleted to preserve service letter audit integrity.",
+      });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Permanently delete the ${app.status} application for "${app.company_name}" (${app.br_number})? This action cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeletingAppId(app.id);
+    setFeedbackMsg(null);
+    try {
+      const res = await authedDelete("/api/admin/applications", { id: app.id });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Failed to delete application");
+
+      setApplications((prev) => prev.filter((item) => item.id !== app.id));
+      if (selectedApp?.id === app.id) setSelectedApp(null);
+      setFeedbackMsg({
+        type: "success",
+        text: `Deleted submission "${app.company_name}".`,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to delete application";
+      setFeedbackMsg({ type: "error", text: msg });
+    } finally {
+      setDeletingAppId(null);
+    }
+  };
+
+  // Delete Unverified / Rejected Registrar Profile (Verified registrars are protected)
+  const handleDeleteRegistrar = async (reg: RegistrarProfile) => {
+    if (reg.verification_status === "Verified") {
+      setFeedbackMsg({
+        type: "error",
+        text: "Verified registrar accounts cannot be deleted.",
+      });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Delete registrar profile "${reg.full_name || reg.user_id}"? Any companies submitted by this registrar will remain safely in the system.`
+    );
+    if (!confirmed) return;
+
+    setDeletingRegId(reg.user_id);
+    setFeedbackMsg(null);
+    try {
+      const res = await authedDelete("/api/admin/registrars", { userId: reg.user_id });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Failed to delete registrar profile");
+
+      setRegistrars((prev) => prev.filter((r) => r.user_id !== reg.user_id));
+      if (selectedRegistrar?.user_id === reg.user_id) setSelectedRegistrar(null);
+      setFeedbackMsg({
+        type: "success",
+        text: `Removed registrar profile "${reg.full_name || reg.user_id}".`,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to delete registrar profile";
+      setFeedbackMsg({ type: "error", text: msg });
+    } finally {
+      setDeletingRegId(null);
+    }
+  };
+
   // Download Document
   const handleDownloadDocument = async (
     url: string,
@@ -281,7 +443,9 @@ export default function AdminDashboardPage() {
 
       setApplications((prev) =>
         prev.map((item) =>
-          item.id === app.id ? { ...item, subscription_plan: plan } : item
+          item.id === app.id
+            ? { ...item, subscription_plan: plan, subscription_status: "Active" }
+            : item
         )
       );
 
@@ -359,7 +523,9 @@ export default function AdminDashboardPage() {
 
       setRegistrars((prev) =>
         prev.map((r) =>
-          r.user_id === reg.user_id ? { ...r, subscription_plan: plan } : r
+          r.user_id === reg.user_id
+            ? { ...r, subscription_plan: plan, subscription_status: "Active" }
+            : r
         )
       );
       setFeedbackMsg({
@@ -489,8 +655,18 @@ export default function AdminDashboardPage() {
               {mobileMenuOpen ? "Close" : "Menu"}
             </button>
           </div>
-          <Link href="/admin/midnight" className="mx-3 mt-3 block rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700">Deploy Midnight contract</Link>
-          <Link href="/admin/midnight/issuers" className="mx-3 mt-3 block rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700">Midnight issuers</Link>
+          <Link
+            href="/admin/midnight"
+            className="mx-3 mt-3 block rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700"
+          >
+            Deploy Midnight contract
+          </Link>
+          <Link
+            href="/admin/midnight/issuers"
+            className="mx-3 mt-3 block rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700"
+          >
+            Midnight issuers
+          </Link>
           <nav className={`${mobileMenuOpen ? "block" : "hidden"} lg:block p-3 space-y-1.5`}>
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
@@ -755,7 +931,7 @@ export default function AdminDashboardPage() {
                 </CardTitle>
                 <CardDescription>
                   Previewing or downloading documents moves the submission to{" "}
-                  <strong>Under Review</strong> while the admin team verifies the documents.
+                  <strong>Under Review</strong>. Pending/Under Review entries can be edited for typos; Verified records are locked for audit integrity.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -784,6 +960,8 @@ export default function AdminDashboardPage() {
                         {filteredApps.map((app) => {
                           const isRejected = app.status === "Rejected";
                           const isVerified = app.status === "Verified";
+                          const canEdit = app.status === "Pending" || app.status === "Under Review";
+                          const canDelete = !isVerified;
                           const plan = app.subscription_plan || "Free";
 
                           return (
@@ -823,7 +1001,7 @@ export default function AdminDashboardPage() {
                                 </Badge>
                               </td>
                               <td className="py-3.5 px-4">{getStatusBadge(app.status)}</td>
-                              <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+                              <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -833,16 +1011,16 @@ export default function AdminDashboardPage() {
                                 </Button>
                                 <Button
                                   size="sm"
-                                  variant="outline"
-                                  onClick={() =>
-                                    handleDownloadDocument(
-                                      app.br_document_url,
-                                      `${app.company_name.replace(/\s+/g, "_")}_BR`,
-                                      app
-                                    )
+                                  variant="secondary"
+                                  disabled={!canEdit}
+                                  title={
+                                    canEdit
+                                      ? "Correct company or BR details"
+                                      : "Verified or Rejected records cannot be edited"
                                   }
+                                  onClick={() => openEditModal(app)}
                                 >
-                                  Download BR
+                                  Edit
                                 </Button>
                                 <Button
                                   size="sm"
@@ -865,6 +1043,20 @@ export default function AdminDashboardPage() {
                                   onClick={() => handleCompanyStatusUpdate(app, "Rejected")}
                                 >
                                   Reject
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-30"
+                                  disabled={!canDelete || deletingAppId === app.id}
+                                  title={
+                                    isVerified
+                                      ? "Verified companies cannot be deleted"
+                                      : "Delete spam or rejected submission"
+                                  }
+                                  onClick={() => handleDeleteApplication(app)}
+                                >
+                                  {deletingAppId === app.id ? "..." : "Delete"}
                                 </Button>
                               </td>
                             </tr>
@@ -933,7 +1125,7 @@ export default function AdminDashboardPage() {
                             <td className="py-3.5 px-4">
                               {getStatusBadge(reg.verification_status)}
                             </td>
-                            <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -959,6 +1151,20 @@ export default function AdminDashboardPage() {
                                 onClick={() => handleRegistrarKycUpdate(reg, "Rejected")}
                               >
                                 Reject
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-30"
+                                disabled={isVerified || deletingRegId === reg.user_id}
+                                title={
+                                  isVerified
+                                    ? "Verified registrars cannot be deleted"
+                                    : "Remove unverified or rejected registrar profile"
+                                }
+                                onClick={() => handleDeleteRegistrar(reg)}
+                              >
+                                {deletingRegId === reg.user_id ? "..." : "Delete"}
                               </Button>
                             </td>
                           </tr>
@@ -1147,6 +1353,83 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </main>
+
+      {/* ======================================================================= */}
+      {/* ADMIN EDIT COMPANY SUBMISSION MODAL (PENDING / UNDER REVIEW ONLY)       */}
+      {/* ======================================================================= */}
+      {editingApp && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Edit Submission Details</h2>
+                <p className="text-xs text-slate-500">
+                  Correct spelling or BR typos before approving verification.
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setEditingApp(null)}>
+                ✕
+              </Button>
+            </div>
+
+            <form onSubmit={handleSaveEditDetails} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="admEditComp">Company Registered Name *</Label>
+                <Input
+                  id="admEditComp"
+                  value={editCompanyName}
+                  onChange={(e) => setEditCompanyName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="admEditBr">Business Registration (BR) Number *</Label>
+                <Input
+                  id="admEditBr"
+                  value={editBrNumber}
+                  onChange={(e) => setEditBrNumber(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditRepName">Representative Name *</Label>
+                  <Input
+                    id="admEditRepName"
+                    value={editRepName}
+                    onChange={(e) => setEditRepName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditRepRole">Designation *</Label>
+                  <Input
+                    id="admEditRepRole"
+                    value={editRepRole}
+                    onChange={(e) => setEditRepRole(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingApp(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="bg-indigo-600 hover:bg-indigo-700"
+                >
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ======================================================================= */}
       {/* COMPANY SUBMISSION PREVIEW MODAL                                        */}

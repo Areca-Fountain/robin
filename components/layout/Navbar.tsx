@@ -65,8 +65,6 @@ function useNavAccount() {
       }
     }
 
-    // Skip the request when we already know a real role (saves an API call per click).
-    // Re-check while signed out / role "none" so a brand-new registrar shows up fast.
     const known = accountRef.current;
     if (!known || known.role === "none") void load();
 
@@ -214,11 +212,6 @@ export default function Navbar() {
   const { loading, account } = useNavAccount();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Close the mobile menu whenever the page changes
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
-
   const role = account?.role ?? "none";
   const signedIn = !!account;
   const dashboardHref = account && account.role !== "none" ? account.home : null;
@@ -258,7 +251,6 @@ export default function Navbar() {
     <>
       <Dropdown label="Register Now" options={REGISTER_OPTIONS} variant="filled" />
       {signedIn ? (
-        // Signed in with Google but not registered as anything yet
         <button
           type="button"
           onClick={() => void signOut()}
@@ -277,7 +269,12 @@ export default function Navbar() {
       <div className="mx-auto w-full max-w-6xl rounded-[2rem] border border-white/70 bg-white/85 shadow-[0_8px_30px_rgba(15,61,138,0.10)] backdrop-blur-md lg:w-fit">
         <div className="flex items-center justify-between gap-4 px-4 py-2 sm:px-8 lg:gap-10">
           {/* Logo */}
-          <Link href="/" aria-label="Robin home" className="shrink-0">
+          <Link
+            href="/"
+            aria-label="Robin home"
+            className="shrink-0"
+            onClick={() => setMobileOpen(false)}
+          >
             <Image
               src="/robin-logo.png"
               alt="Robin – Leave with Impact"
@@ -331,6 +328,7 @@ export default function Navbar() {
                   <>
                     <Link
                       href={dashboardHref}
+                      onClick={() => setMobileOpen(false)}
                       className="rounded-full bg-robin-navy px-4 py-2 text-center font-medium text-white"
                     >
                       {dashboardLabel}
@@ -352,6 +350,7 @@ export default function Navbar() {
                       <Link
                         key={o.href}
                         href={o.href}
+                        onClick={() => setMobileOpen(false)}
                         className="rounded-full bg-robin-navy px-4 py-2 text-center font-medium text-white"
                       >
                         {o.label}
@@ -374,6 +373,7 @@ export default function Navbar() {
                           <Link
                             key={o.href + o.label}
                             href={o.href}
+                            onClick={() => setMobileOpen(false)}
                             className="rounded-full border border-robin-navy/20 px-4 py-2 text-center text-robin-navy"
                           >
                             {o.label}
