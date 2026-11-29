@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useCompany } from "@/components/dashboard/CompanyProvider";
+import { useCompany, type Me } from "@/components/dashboard/CompanyProvider";
 import WalletSetupCard from "@/components/dashboard/WalletSetupCard";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,8 +16,172 @@ interface Member {
   role: "secondary" | "team";
 }
 
+function CompanyProfileForm({
+  me,
+  refresh,
+  authFetch,
+}: {
+  me: Me;
+  refresh: () => Promise<void>;
+  authFetch: (path: string, body?: unknown) => Promise<Response>;
+}) {
+  const [companyName, setCompanyName] = useState(me.company.name || "");
+  const [brNumber, setBrNumber] = useState(me.company.brNumber || "");
+  const [officeAddress, setOfficeAddress] = useState(me.company.officeAddress || "");
+  const [contactNumber, setContactNumber] = useState(me.company.contactNumber || "");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const isVerified = me.company.verified;
+  const isRejected = me.company.status === "Rejected";
+
+  async function handleSaveCompanyProfile(e: FormEvent) {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileFeedback(null);
+
+    try {
+      const res = await authFetch("/api/company/profile", {
+        companyName,
+        brNumber,
+        officeAddress,
+        contactNumber,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not update company details.");
+
+      await refresh();
+      setProfileFeedback({
+        type: "success",
+        text: "Company profile details updated successfully.",
+      });
+    } catch (err) {
+      setProfileFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not update company details.",
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  return (
+    <Card className="border-slate-200 shadow-sm">
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="text-lg">Company Business Profile</CardTitle>
+            <CardDescription>
+              {isVerified
+                ? "Your company is verified. You can update your registered office address and contact number anytime. Legal name and BR number are locked to preserve verification trust."
+                : "Update your legal company details before admin verification is completed."}
+            </CardDescription>
+          </div>
+          <Badge
+            className={
+              isVerified
+                ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                : "bg-amber-100 text-amber-800 border-amber-300"
+            }
+          >
+            {me.company.status}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSaveCompanyProfile} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="settingsCompanyName">
+                Legal Company Name *{" "}
+                {isVerified && <span className="text-xs text-slate-400">(Locked)</span>}
+              </Label>
+              <Input
+                id="settingsCompanyName"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                disabled={isVerified || isRejected || savingProfile}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="settingsBrNumber">
+                BR / ROC Number *{" "}
+                {isVerified && <span className="text-xs text-slate-400">(Locked)</span>}
+              </Label>
+              <Input
+                id="settingsBrNumber"
+                value={brNumber}
+                onChange={(e) => setBrNumber(e.target.value)}
+                disabled={isVerified || isRejected || savingProfile}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="settingsOfficeAddress">Registered Office Address *</Label>
+            <Input
+              id="settingsOfficeAddress"
+              placeholder="e.g. No. 45, Galle Road, Colombo 03"
+              value={officeAddress}
+              onChange={(e) => setOfficeAddress(e.target.value)}
+              disabled={isRejected || savingProfile}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="settingsContactNumber">Company Contact Number *</Label>
+              <Input
+                id="settingsContactNumber"
+                type="tel"
+                placeholder="e.g. +94 11 234 5678"
+                value={contactNumber}
+                onChange={(e) => setContactNumber(e.target.value)}
+                disabled={isRejected || savingProfile}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Primary Login Email</Label>
+              <Input value={me.company.primaryEmail} disabled />
+            </div>
+          </div>
+
+          {profileFeedback && (
+            <p
+              className={`rounded-lg border px-4 py-2.5 text-sm ${
+                profileFeedback.type === "success"
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-red-300 bg-red-50 text-red-800"
+              }`}
+            >
+              {profileFeedback.text}
+            </p>
+          )}
+
+          {!isRejected && (
+            <Button
+              type="submit"
+              disabled={savingProfile}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {savingProfile ? "Saving Changes..." : "Save Company Details"}
+            </Button>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function DashboardSettingsPage() {
-  const { me, authFetch } = useCompany();
+  const { me, refresh, authFetch } = useCompany();
   const [secondary, setSecondary] = useState<Member | null>(null);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,9 +254,17 @@ export default function DashboardSettingsPage() {
         <p className="mt-1 text-slate-600">Only the primary and secondary accounts can see this page.</p>
       </div>
 
+      {/* Company Legal & Contact Details Card */}
+      <CompanyProfileForm
+        key={`${me.company.id}-${me.company.name}-${me.company.brNumber}-${me.company.officeAddress}-${me.company.contactNumber}-${me.company.status}`}
+        me={me}
+        refresh={refresh}
+        authFetch={authFetch}
+      />
+
       <Card className="border-slate-200 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg">Primary account</CardTitle>
+          <CardTitle className="text-lg">Primary account &amp; Cardano Wallet</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div>
@@ -105,7 +278,9 @@ export default function DashboardSettingsPage() {
           <WalletSetupCard />
         </CardContent>
       </Card>
+
       <PrivateLettersPromo variant="settings" />
+
       <Card className="border-slate-200 shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg">Secondary Gmail account</CardTitle>

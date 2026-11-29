@@ -12,7 +12,7 @@ type AllowedStatus = (typeof ALLOWED_STATUSES)[number];
  * Supports:
  *  - status updates ("Under Review" | "Verified" | "Rejected")
  *  - subscriptionPlan override ("Free" | "Premium")
- *  - metadata edits (company_name, br_number, rep_name, rep_role) for non-Verified records
+ *  - metadata edits (company_name, br_number, office_address, contact_number, rep_name, rep_role) for non-Verified records
  */
 export async function POST(req: Request) {
   try {
@@ -58,6 +58,12 @@ export async function POST(req: Request) {
       if (typeof details.br_number === "string" && details.br_number.trim()) {
         patch.br_number = details.br_number.trim();
       }
+      if (typeof details.office_address === "string" && details.office_address.trim()) {
+        patch.office_address = details.office_address.trim();
+      }
+      if (typeof details.contact_number === "string" && details.contact_number.trim()) {
+        patch.contact_number = details.contact_number.trim();
+      }
       if (typeof details.rep_name === "string" && details.rep_name.trim()) {
         patch.rep_name = details.rep_name.trim();
       }
@@ -74,7 +80,7 @@ export async function POST(req: Request) {
         .update(patch)
         .eq("id", id)
         .in("status", ["Pending", "Under Review"])
-        .select("id, company_name, br_number, rep_name, rep_role");
+        .select("id, company_name, br_number, office_address, contact_number, rep_name, rep_role");
 
       if (error) throw error;
       if (!data || data.length === 0) {

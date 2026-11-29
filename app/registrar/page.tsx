@@ -30,6 +30,8 @@ interface CompanyApplication {
   company_name: string;
   company_email?: string;
   br_number: string;
+  office_address?: string;
+  contact_number?: string;
   br_document_url: string;
   kyc_document_url: string;
   wallet_address: string;
@@ -80,6 +82,8 @@ export default function RegistrarDashboardPage() {
   const [editingApp, setEditingApp] = useState<CompanyApplication | null>(null);
   const [editCompanyName, setEditCompanyName] = useState("");
   const [editBrNumber, setEditBrNumber] = useState("");
+  const [editOfficeAddress, setEditOfficeAddress] = useState("");
+  const [editContactNumber, setEditContactNumber] = useState("");
   const [editCompanyEmail, setEditCompanyEmail] = useState("");
   const [editRepName, setEditRepName] = useState("");
   const [editRepRole, setEditRepRole] = useState("");
@@ -89,6 +93,8 @@ export default function RegistrarDashboardPage() {
   // Add New Company Submission Form States
   const [companyName, setCompanyName] = useState("");
   const [brNumber, setBrNumber] = useState("");
+  const [officeAddress, setOfficeAddress] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
   const [repName, setRepName] = useState("");
   const [repRole, setRepRole] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
@@ -331,6 +337,8 @@ export default function RegistrarDashboardPage() {
         company_name: companyName.trim(),
         company_email: companyEmail.trim().toLowerCase(),
         br_number: brNumber.trim(),
+        office_address: officeAddress.trim(),
+        contact_number: contactNumber.trim(),
         rep_name: repName.trim() || profile.full_name || "Authorized Registrar",
         rep_email: companyEmail.trim().toLowerCase(),
         rep_role: repRole.trim() || "Authorized Registrar",
@@ -347,6 +355,8 @@ export default function RegistrarDashboardPage() {
 
       setCompanyName("");
       setBrNumber("");
+      setOfficeAddress("");
+      setContactNumber("");
       setRepRole("");
       setCompanyEmail("");
       setAuthLetterFile(null);
@@ -383,7 +393,7 @@ export default function RegistrarDashboardPage() {
       setReviewPopup({
         title: "Submission Under Review",
         message:
-          "This company registration is currently under review by the Robin Admin team, so it can no longer be edited or deleted.",
+          "This company registration is currently under review or already verified by the Robin Admin team, so it can no longer be edited or deleted.",
       });
       return;
     }
@@ -400,6 +410,8 @@ export default function RegistrarDashboardPage() {
     setEditingApp(app);
     setEditCompanyName(app.company_name);
     setEditBrNumber(app.br_number);
+    setEditOfficeAddress(app.office_address || "");
+    setEditContactNumber(app.contact_number || "");
     setEditCompanyEmail(app.company_email || app.rep_email);
     setEditRepName(app.rep_name);
     setEditRepRole(app.rep_role);
@@ -446,6 +458,8 @@ export default function RegistrarDashboardPage() {
           rep_email: editCompanyEmail.trim().toLowerCase(),
           company_name: editCompanyName.trim(),
           br_number: editBrNumber.trim(),
+          office_address: editOfficeAddress.trim(),
+          contact_number: editContactNumber.trim(),
           company_email: editCompanyEmail.trim().toLowerCase(),
           rep_name: editRepName.trim(),
           rep_role: editRepRole.trim(),
@@ -676,9 +690,6 @@ export default function RegistrarDashboardPage() {
     }
   };
 
-  // =========================================================================
-  // 5. MANAGE SUBSCRIPTION VIA PAYHERE POPUP SDK ($10/MONTH PREMIUM) & CANCEL
-  // =========================================================================
   const handleUpgradeViaPayHere = async () => {
     if (!user) return;
     setUpdatingPlan(true);
@@ -1088,8 +1099,8 @@ export default function RegistrarDashboardPage() {
                   <table className="w-full text-sm text-left border-collapse">
                     <thead>
                       <tr className="border-b bg-slate-100/80 text-slate-600 text-xs uppercase">
-                        <th className="py-3 px-4 font-semibold">Company &amp; BR</th>
-                        <th className="py-3 px-4 font-semibold">Company Login Gmail</th>
+                        <th className="py-3 px-4 font-semibold">Legal Company &amp; BR</th>
+                        <th className="py-3 px-4 font-semibold">Contact &amp; Login Gmail</th>
                         <th className="py-3 px-4 font-semibold">Submitted</th>
                         <th className="py-3 px-4 font-semibold">Status</th>
                         <th className="py-3 px-4 font-semibold text-right">Actions</th>
@@ -1111,7 +1122,10 @@ export default function RegistrarDashboardPage() {
                               </div>
                             </td>
                             <td className="py-3.5 px-4 text-xs text-slate-700">
-                              {app.company_email || app.rep_email}
+                              <div>{app.company_email || app.rep_email}</div>
+                              {app.contact_number && (
+                                <div className="text-slate-500">{app.contact_number}</div>
+                              )}
                             </td>
                             <td className="py-3.5 px-4 text-xs text-slate-500">
                               {new Date(app.created_at).toLocaleDateString()}
@@ -1171,7 +1185,7 @@ export default function RegistrarDashboardPage() {
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="compName">Company Registered Name *</Label>
+                      <Label htmlFor="compName">Legal Company Name *</Label>
                       <Input
                         id="compName"
                         placeholder="e.g. Acme Technologies (Pvt) Ltd"
@@ -1191,7 +1205,28 @@ export default function RegistrarDashboardPage() {
                       />
                     </div>
                   </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="officeAddr">Registered Office Address *</Label>
+                    <Input
+                      id="officeAddr"
+                      placeholder="e.g. No. 45, Galle Road, Colombo 03"
+                      value={officeAddress}
+                      onChange={(e) => setOfficeAddress(e.target.value)}
+                      required
+                    />
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="compPhone">Company Contact Number *</Label>
+                      <Input
+                        id="compPhone"
+                        type="tel"
+                        placeholder="e.g. +94 11 234 5678"
+                        value={contactNumber}
+                        onChange={(e) => setContactNumber(e.target.value)}
+                        required
+                      />
+                    </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="repName">Company Director / Contact Person *</Label>
                       <Input
@@ -1202,16 +1237,16 @@ export default function RegistrarDashboardPage() {
                         required
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="repRole">Designation *</Label>
-                      <Input
-                        id="repRole"
-                        placeholder="e.g. Managing Director"
-                        value={repRole}
-                        onChange={(e) => setRepRole(e.target.value)}
-                        required
-                      />
-                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="repRole">Designation *</Label>
+                    <Input
+                      id="repRole"
+                      placeholder="e.g. Managing Director"
+                      value={repRole}
+                      onChange={(e) => setRepRole(e.target.value)}
+                      required
+                    />
                   </div>
                 </div>
 
@@ -1539,7 +1574,7 @@ export default function RegistrarDashboardPage() {
           </Card>
         )}
 
-        {/* SECTION 5: MANAGE SUBSCRIPTION (PAYHERE POPUP SDK $10/MO & CANCEL) */}
+        {/* SECTION 5: MANAGE SUBSCRIPTION */}
         {activeSection === "manage-subscription" && (
           <div className="space-y-6">
             <Card>
@@ -1729,6 +1764,22 @@ export default function RegistrarDashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-xs text-slate-400 uppercase font-semibold">
+                  Registered Office Address
+                </span>
+                <p className="font-medium text-slate-900">
+                  {previewApp.office_address || "Not provided"}
+                </p>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 uppercase font-semibold">
+                  Company Contact Number
+                </span>
+                <p className="font-medium text-slate-900">
+                  {previewApp.contact_number || "Not provided"}
+                </p>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 uppercase font-semibold">
                   Company Login Gmail
                 </span>
                 <p className="font-medium text-slate-900">
@@ -1781,7 +1832,7 @@ export default function RegistrarDashboardPage() {
       {/* Edit Submission Modal */}
       {editingApp && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <h2 className="text-lg font-bold text-slate-900">Edit Company Submission</h2>
               <Button variant="ghost" size="sm" onClick={() => setEditingApp(null)}>
@@ -1791,7 +1842,7 @@ export default function RegistrarDashboardPage() {
 
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="editCompany">Company Registered Name *</Label>
+                <Label htmlFor="editCompany">Legal Company Name *</Label>
                 <Input
                   id="editCompany"
                   value={editCompanyName}
@@ -1800,12 +1851,34 @@ export default function RegistrarDashboardPage() {
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editBr">BR Number *</Label>
+                  <Input
+                    id="editBr"
+                    value={editBrNumber}
+                    onChange={(e) => setEditBrNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="editPhone">Company Contact Number *</Label>
+                  <Input
+                    id="editPhone"
+                    type="tel"
+                    value={editContactNumber}
+                    onChange={(e) => setEditContactNumber(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="editBr">BR Number *</Label>
+                <Label htmlFor="editOfficeAddress">Registered Office Address *</Label>
                 <Input
-                  id="editBr"
-                  value={editBrNumber}
-                  onChange={(e) => setEditBrNumber(e.target.value)}
+                  id="editOfficeAddress"
+                  value={editOfficeAddress}
+                  onChange={(e) => setEditOfficeAddress(e.target.value)}
                   required
                 />
               </div>

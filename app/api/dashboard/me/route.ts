@@ -70,6 +70,9 @@ export async function POST(req: Request) {
       company: {
         id: ctx.companyId,
         name: ctx.companyName,
+        brNumber: ctx.brNumber,
+        officeAddress: ctx.officeAddress,
+        contactNumber: ctx.contactNumber,
         status: ctx.status,
         verified: ctx.verified,
         walletAddress: ctx.walletAddress,
