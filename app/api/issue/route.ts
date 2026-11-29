@@ -83,16 +83,19 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. The format (if any) must belong to this company
+    // 2. The format (if any) must belong to this company AND be Generated (ready)
     if (formatId) {
       const { data: format, error: formatError } = await supabase
         .from("letter_formats")
-        .select("id")
+        .select("id, status")
         .eq("id", formatId)
         .eq("company_id", ctx.companyId)
         .maybeSingle();
       if (formatError) throw formatError;
       if (!format) return bad("That format does not belong to your company.", 403);
+      if (format.status !== "Generated") {
+        return bad("That format is still a Draft. Generate it before issuing letters.", 400);
+      }
     }
 
     if (!ctx.walletAddress) {

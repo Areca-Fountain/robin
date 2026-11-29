@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import JudgeSampleFile from "@/components/JudgeSampleFile";
 import {
   Card,
   CardContent,
@@ -160,6 +161,14 @@ export default function PrivateVerifyPage() {
             never their name, NIC or letter.
           </p>
         </div>
+
+        <JudgeSampleFile
+          title="Sample credential file for judges"
+          description="Create a request below, open the link it gives you, and upload this credential file there to answer the claim."
+          href="/judges/robin-credential-Nethsara-Gunathilaka-8dee3ca2.json"
+          fileName="robin-credential-Nethsara-Gunathilaka-8dee3ca2.json"
+          buttonLabel="Download sample credential (JSON)"
+        />
 
         {error && (
           <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">

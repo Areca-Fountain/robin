@@ -7,6 +7,7 @@ import {
 import { CompiledContract } from '@midnight-ntwrk/compact-js';
 import { MIDNIGHT_CONTRACT_ADDRESS } from './config';
 import { buildBrowserMidnightProviders } from './providers';
+import { loadRobinContractModule } from './load-contract';
 import type { ConnectedMidnightWallet } from './lace-connector';
 import {
   witnesses,
@@ -23,23 +24,44 @@ import {
   type CredentialPackage,
 } from './credential';
 
-// One private-state slot per role, so one role never overwrites another.
 const ADMIN_STATE_ID = 'robin-admin-state';
 const COMPANY_STATE_ID = 'robin-company-state';
 const EMPLOYEE_STATE_ID = 'robin-employee-state';
 
-async function loadCompiledContract() {
-  let contractModule: any;
-  try {
-    const modulePath = ['..', '..', 'midnight', 'managed', 'robin_private', 'contract', 'index.js'].join('/');
-    contractModule = await import(/* webpackIgnore: true */ modulePath);
-  } catch {
-    throw new Error(
-      'Midnight contract artifact not found (midnight/managed/robin_private). Run "npm run compile:fast" inside the midnight/ folder.'
-    );
-  }
+interface CallTxResult {
+  public: { txId: string };
+  private: { result: unknown };
+}
 
-  return CompiledContract.make('robin_private', contractModule.Contract).pipe(
+interface RobinDeployedContract {
+  callTx: {
+    registerIssuer(issuerId: Uint8Array): Promise<CallTxResult>;
+    issueLetter(attributes: ChainAttributes, salt: Uint8Array): Promise<CallTxResult>;
+    revokeLetter(commitment: Uint8Array): Promise<CallTxResult>;
+    proveVerifiedEmployment(
+      attrs: ChainAttributes,
+      salt: Uint8Array,
+      nonce: Uint8Array
+    ): Promise<CallTxResult>;
+    proveMinTenure(
+      attrs: ChainAttributes,
+      salt: Uint8Array,
+      nonce: Uint8Array,
+      minDays: bigint
+    ): Promise<CallTxResult>;
+    provePosition(
+      attrs: ChainAttributes,
+      salt: Uint8Array,
+      nonce: Uint8Array,
+      positionHash: Uint8Array
+    ): Promise<CallTxResult>;
+  };
+}
+
+async function loadCompiledContract() {
+  const contractModule = await loadRobinContractModule();
+
+  return CompiledContract.make('robin_private', contractModule.Contract as never).pipe(
     CompiledContract.withWitnesses(witnesses as never),
     CompiledContract.withCompiledFileAssets('/midnight/managed/robin_private')
   );
@@ -58,7 +80,7 @@ export async function deployRobinPrivate(
     compiledContract,
     privateStateId: ADMIN_STATE_ID,
     initialPrivateState: state,
-    args: [adminSecret], // constructor(sk: Bytes<32>)
+    args: [adminSecret],
   } as never);
 
   return {
@@ -67,21 +89,22 @@ export async function deployRobinPrivate(
   };
 }
 
-// SDK 5.x may not expose `.set`; try the known names and log what exists.
 async function writePrivateState(
-  provider: any,
+  provider: unknown,
   stateId: string,
   state: RobinPrivateState
 ) {
   const names = new Set<string>();
-  for (let o = provider; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+  for (let o = provider as object | null; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
     Object.getOwnPropertyNames(o).forEach((n) => names.add(n));
   }
   console.log('[privateStateProvider] methods:', [...names]);
 
+  const record = provider as Record<string, unknown>;
   for (const m of ['set', 'setPrivateState', 'put', 'save']) {
-    if (typeof provider[m] === 'function') {
-      await provider[m](stateId, state);
+    const fn = record[m];
+    if (typeof fn === 'function') {
+      await (fn as (id: string, s: RobinPrivateState) => Promise<void>).call(provider, stateId, state);
       return;
     }
   }
@@ -94,14 +117,13 @@ async function join(
   wallet: ConnectedMidnightWallet,
   stateId: string,
   state: RobinPrivateState
-) {
+): Promise<RobinDeployedContract> {
   if (!MIDNIGHT_CONTRACT_ADDRESS) {
     throw new Error(
       'NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS is not set. Deploy the contract first.'
     );
   }
   const providers = buildBrowserMidnightProviders(wallet);
-  // Write the state BEFORE joining so a stale stored state never wins.
   await writePrivateState(providers.privateStateProvider, stateId, state);
 
   const compiledContract = await loadCompiledContract();
@@ -111,7 +133,7 @@ async function join(
     privateStateId: stateId,
     initialPrivateState: state,
   } as never);
-  return deployed as any;
+  return deployed as unknown as RobinDeployedContract;
 }
 
 /** Admin: registers a verified company's issuerId. */

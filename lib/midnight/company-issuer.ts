@@ -6,6 +6,7 @@
 
 import { fromHex, isHex32, toHex, type ChainAttributes } from './credential';
 import { randomBytes32 } from '../../midnight/witnesses';
+import { loadRobinContractModule } from './load-contract';
 
 const storageKey = (companyId: string) => `robin-mn-issuer:${companyId}`;
 
@@ -30,38 +31,28 @@ export function createIssuerSecret(): string {
   return toHex(randomBytes32());
 }
 
-async function loadContractModule(): Promise<any> {
-  try {
-    const modulePath = ['..', '..', 'midnight', 'managed', 'robin_private', 'contract', 'index.js'].join('/');
-    return await import(/* webpackIgnore: true */ modulePath);
-  } catch {
-    throw new Error(
-      'Midnight contract artifact not found (midnight/managed/robin_private). Run "npm run compile:fast" inside the midnight/ folder.'
-    );
-  }
-}
-
 /** The public id of an issuer key: the contract's own hash function, run locally. */
 export async function issuerIdOf(secretHex: string): Promise<string> {
-  const mod = await loadContractModule();
+  const mod = await loadRobinContractModule();
   return toHex(mod.pureCircuits.issuerIdOf(fromHex(secretHex)));
 }
 
 /** The commitment the contract will compute for these letter details. */
 export async function commitmentOf(attrs: ChainAttributes, saltHex: string): Promise<string> {
-  const mod = await loadContractModule();
+  const mod = await loadRobinContractModule();
   return toHex(mod.pureCircuits.commitmentOf(attrs, fromHex(saltHex)));
 }
 
 /** Accepts a company backup file, or the test-issuer file made on the admin page. */
 export function parseIssuerBackup(text: string): string {
-  let json: any;
+  let parsed: unknown;
   try {
-    json = JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch {
     throw new Error('This is not a valid issuer key file.');
   }
-  const hex = String(json?.issuerSecret ?? '');
+  const record = parsed as Record<string, unknown> | null;
+  const hex = String(record?.issuerSecret ?? '');
   if (!isHex32(hex)) throw new Error('The file has no valid issuerSecret (64 hex characters).');
   return hex.toLowerCase();
 }

@@ -41,6 +41,7 @@ interface CompanyApplication {
 
 interface RegistrarProfile {
   user_id: string;
+  email?: string;
   registrar_type: "Individual" | "Business";
   full_name: string;
   private_address: string;
@@ -126,8 +127,6 @@ export default function RegistrarDashboardPage() {
   const [cancellingPlan, setCancellingPlan] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
-  // Helper: upload through our server (the storage bucket is private).
-  // Returns the storage path to save in the database.
   const uploadDocumentFile = async (file: File, folder: string): Promise<string> =>
     uploadDocument(file, folder as UploadPurpose);
 
@@ -154,6 +153,7 @@ export default function RegistrarDashboardPage() {
   const loadRegistrarProfile = useCallback(async (currentUser: User) => {
     const fallback: RegistrarProfile = {
       user_id: currentUser.id,
+      email: currentUser.email || "",
       registrar_type: "Individual",
       full_name: currentUser.user_metadata?.full_name || "",
       private_address: "",
@@ -195,7 +195,6 @@ export default function RegistrarDashboardPage() {
         await loadRegistrarApplications(currentUser);
         await loadRegistrarProfile(currentUser);
 
-        // Check PayHere return URL parameters
         const params = new URLSearchParams(window.location.search);
         const paymentStatus = params.get("payment");
         const orderId = params.get("order_id");
@@ -317,6 +316,12 @@ export default function RegistrarDashboardPage() {
     setFeedback(null);
 
     try {
+      const emailProblem = await checkCompanyEmail(companyEmail);
+      if (emailProblem) {
+        setFeedback({ type: "error", text: emailProblem });
+        return;
+      }
+
       const authLetterUrl = await uploadDocumentFile(authLetterFile, "auth-letters");
       const brDocUrl = await uploadDocumentFile(brDocFile, "br-documents");
 
@@ -490,7 +495,11 @@ export default function RegistrarDashboardPage() {
     setDeletingId(app.id);
     setFeedback(null);
     try {
-      const { error } = await supabase.from("company_applications").delete().eq("id", app.id);
+      const { error } = await supabase
+        .from("company_applications")
+        .delete()
+        .eq("id", app.id)
+        .in("status", ["Pending", "Rejected"]);
       if (error) throw error;
       setApplications((prev) => prev.filter((item) => item.id !== app.id));
       setFeedback({ type: "success", text: `Submission "${app.company_name}" removed.` });
@@ -512,6 +521,7 @@ export default function RegistrarDashboardPage() {
       const { error } = await supabase.from("registrar_profiles").upsert(
         {
           user_id: user.id,
+          email: user.email || profile.email || "",
           registrar_type: profile.registrar_type,
           full_name: profile.full_name,
           private_address: profile.private_address,
@@ -631,6 +641,7 @@ export default function RegistrarDashboardPage() {
       const { error } = await supabase.from("registrar_profiles").upsert(
         {
           user_id: user.id,
+          email: user.email || profile.email || "",
           registrar_type: profile.registrar_type,
           full_name: profile.full_name,
           private_address: profile.private_address,
@@ -754,6 +765,7 @@ export default function RegistrarDashboardPage() {
       const { error } = await supabase.from("registrar_profiles").upsert(
         {
           user_id: user.id,
+          email: user.email || profile.email || "",
           registrar_type: profile.registrar_type,
           full_name: profile.full_name,
           private_address: profile.private_address,
