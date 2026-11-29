@@ -21,7 +21,7 @@ function formatDate(iso: string) {
 }
 
 /** Animated badge: ring draws itself, glyph draws itself, valid also gets ripples + a particle burst. */
-function StatusBadge({ status }: { status: VerifyStatus }) {
+export function StatusBadge({ status }: { status: VerifyStatus }) {
   const { color } = STATUS_THEME[status];
   const particles = Array.from({ length: 22 }, (_, i) => {
     const angle = (i / 22) * Math.PI * 2 + (i % 2) * 0.12;
