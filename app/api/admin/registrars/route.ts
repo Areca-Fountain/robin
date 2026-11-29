@@ -49,3 +49,56 @@ export async function POST(req: Request) {
     return errorResponse(err, "Could not update the registrar.");
   }
 }
+
+/**
+ * DELETE /api/admin/registrars   (admins only)
+ * Body: { userId: string }
+ * Ethical rule: Verified registrars cannot be deleted.
+ * Unverified or Rejected spam profiles can be deleted; any companies they submitted are safely unlinked (not deleted).
+ */
+export async function DELETE(req: Request) {
+  try {
+    await requireAdmin(req);
+    const body = await req.json().catch(() => ({}));
+    const bad = (error: string, status = 400) => Response.json({ error }, { status });
+
+    const userId = typeof body.userId === "string" ? body.userId.trim() : "";
+    if (!UUID_REGEX.test(userId)) return bad("Invalid registrar id.");
+
+    const supabase = getSupabaseAdmin();
+
+    const { data: current, error: lookupError } = await supabase
+      .from("registrar_profiles")
+      .select("user_id, verification_status")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+    if (!current) return bad("Registrar profile not found.", 404);
+
+    if (current.verification_status === "Verified") {
+      return bad(
+        "Verified registrar profiles cannot be deleted to preserve audit accountability.",
+        409
+      );
+    }
+
+    // Unlink any company applications submitted by this registrar so company records remain intact
+    await supabase
+      .from("company_applications")
+      .update({ user_id: null, registrar_user_id: null })
+      .or(`user_id.eq.${userId},registrar_user_id.eq.${userId}`);
+
+    const { error: deleteError } = await supabase
+      .from("registrar_profiles")
+      .delete()
+      .eq("user_id", userId)
+      .neq("verification_status", "Verified");
+
+    if (deleteError) throw deleteError;
+
+    return Response.json({ ok: true, deletedUserId: userId });
+  } catch (err) {
+    return errorResponse(err, "Could not delete the registrar profile.");
+  }
+}

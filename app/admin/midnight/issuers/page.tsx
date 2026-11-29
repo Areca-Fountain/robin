@@ -14,6 +14,7 @@ import { authedPost } from "@/lib/client-auth";
 import { supabase } from "@/lib/supabase";
 import { connectLaceMidnight } from "@/lib/midnight/lace-connector";
 import { MIDNIGHT_CONTRACT_ADDRESS } from "@/lib/midnight/config";
+import { loadRobinContractModule } from "@/lib/midnight/load-contract";
 import { randomBytes32 } from "../../../../midnight/witnesses";
 import { isHex32, toHex } from "@/lib/midnight/credential";
 
@@ -52,7 +53,7 @@ function RegisterIssuers() {
   const [manualIssuerId, setManualIssuerId] = useState("");
   const [testSecret, setTestSecret] = useState("");
 
-  const add = (m: string) => setLog((l) => [...l, m]);
+  const add = useCallback((m: string) => setLog((l) => [...l, m]), []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,11 +70,31 @@ function RegisterIssuers() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [add]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    async function init() {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const res = await fetch("/api/midnight/issuers", {
+          headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (!res.ok) throw new Error(json.error ?? "Could not load companies.");
+        setRows((json.issuers as IssuerRow[]) ?? []);
+      } catch (e) {
+        if (active) add(`ERROR: ${errText(e)}`);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [add]);
 
   async function onSecretFile(file: File | undefined) {
     if (!file) return;
@@ -131,8 +152,8 @@ function RegisterIssuers() {
   async function makeTestIssuer() {
     try {
       const secret = randomBytes32();
-      const mod: any = await import("../../../../midnight/managed/robin_private/contract/index.js");
-      const id: Uint8Array = mod.pureCircuits.issuerIdOf(secret);
+      const mod = await loadRobinContractModule();
+      const id = mod.pureCircuits.issuerIdOf(secret);
       setTestSecret(toHex(secret));
       setManualIssuerId(toHex(id));
       add("Test issuer created. Download its secret: it is needed to issue letters as this test issuer.");

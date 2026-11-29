@@ -26,9 +26,10 @@ function formatDate(iso: string) {
 export default function AnalyticsPage() {
   const { me, authFetch, refresh } = useCompany();
 
-  // Employee History Search & Revoke states
+  // Employee History Search, Status & Revoke states
   const [searchQuery, setSearchQuery] = useState("");
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [revokeMessage, setRevokeMessage] = useState("");
   const [revokeError, setRevokeError] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -93,6 +94,35 @@ export default function AnalyticsPage() {
     }
   }
 
+  async function handleToggleWorkStatus(
+    letterId: string,
+    employeeName: string,
+    currentStatus?: string | null
+  ) {
+    const nextStatus = currentStatus === "active" ? "resigned" : "active";
+    setRevokeError("");
+    setRevokeMessage("");
+    setUpdatingStatusId(letterId);
+
+    try {
+      const res = await authFetch("/api/letters/work-status", {
+        letterId,
+        workStatus: nextStatus,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not update work status.");
+
+      setRevokeMessage(
+        `Updated ${employeeName}'s employment status to ${nextStatus === "active" ? "Active" : "Resigned"}.`
+      );
+      await refresh();
+    } catch (err) {
+      setRevokeError(err instanceof Error ? err.message : "Failed to update work status.");
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  }
+
   async function handleRevokeFromRow(letterId: string, employeeName: string) {
     if (!me) return;
     if (
@@ -139,14 +169,22 @@ export default function AnalyticsPage() {
 
       // 3. Sign & send revoke tx on-chain
       const { revokeLetterOnChain } = await import("@/lib/letter-tx");
-      await revokeLetterOnChain(wallet, {
+      const revokeTxHash = await revokeLetterOnChain(wallet, {
         txHash: data.txHash,
         outputIndex: data.outputIndex,
         amount: data.amount,
       });
 
       // 4. Mark revoked in DB and refresh dashboard
-      await authFetch("/api/letters/mark-revoked", { letterId });
+      const markRes = await authFetch("/api/letters/mark-revoked", {
+        letterId,
+        revokeTxHash: typeof revokeTxHash === "string" ? revokeTxHash : "",
+      });
+      const markData = await markRes.json().catch(() => ({}));
+      if (!markRes.ok) {
+        throw new Error(markData.error ?? "Could not mark letter as revoked in database.");
+      }
+
       setRevokeMessage(
         `Revoke transaction sent for ${employeeName}. It shows as revoked on Cardano within a minute.`
       );
@@ -264,7 +302,7 @@ export default function AnalyticsPage() {
           <div>
             <CardTitle className="text-lg">Employee history</CardTitle>
             <CardDescription>
-              Search by employee name or unique letter ID, view work status, verify, or revoke letters.
+              Search by employee name or unique letter ID, update work status, verify, or revoke letters.
             </CardDescription>
           </div>
           {me.recent.length > 0 && (
@@ -336,16 +374,32 @@ export default function AnalyticsPage() {
                       <td className="py-2.5 pr-4 font-medium text-slate-900">{l.employeeName}</td>
                       <td className="py-2.5 pr-4 text-slate-600">{l.position ?? "-"}</td>
                       <td className="py-2.5 pr-4">
-                        {l.workStatus === "active" ? (
-                          <Badge className="border-emerald-300 bg-emerald-100 text-emerald-800">
-                            Active
-                          </Badge>
-                        ) : l.workStatus === "resigned" ? (
-                          <Badge className="border-slate-300 bg-slate-100 text-slate-700">
-                            Resigned
-                          </Badge>
-                        ) : (
+                        {l.revokedAt ? (
                           <span className="text-xs text-slate-400">-</span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={updatingStatusId === l.id}
+                            onClick={() =>
+                              void handleToggleWorkStatus(l.id, l.employeeName, l.workStatus)
+                            }
+                            title="Click to toggle between Active and Resigned"
+                            className="inline-flex items-center gap-1"
+                          >
+                            {l.workStatus === "active" ? (
+                              <Badge className="cursor-pointer border-emerald-300 bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+                                {updatingStatusId === l.id ? "Updating…" : "Active"}
+                              </Badge>
+                            ) : l.workStatus === "resigned" ? (
+                              <Badge className="cursor-pointer border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200">
+                                {updatingStatusId === l.id ? "Updating…" : "Resigned"}
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="cursor-pointer text-slate-500">
+                                Set Active
+                              </Badge>
+                            )}
+                          </button>
                         )}
                       </td>
                       <td className="py-2.5 pr-4 text-slate-600">{formatDate(l.issuedAt)}</td>

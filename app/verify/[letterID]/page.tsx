@@ -5,23 +5,74 @@ import { useParams } from "next/navigation";
 import { sha256Hex } from "@/lib/hash";
 import VerifyResult, { type VerifyResponse } from "@/components/VerifyResult";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function VerifyLetterContent() {
   const { letterID } = useParams<{ letterID: string }>();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [loading, setLoading] = useState(true);
+  const trimmedId = letterID?.trim() ?? "";
+  const isValidId = UUID_REGEX.test(trimmedId);
+
+  const [loading, setLoading] = useState(isValidId);
   const [result, setResult] = useState<VerifyResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    isValidId ? null : "Invalid verification link. Please scan a valid Robin QR code."
+  );
   const [fileName, setFileName] = useState<string | null>(null);
 
-  async function runVerification(hash?: string) {
+  // Verify automatically when the QR link is opened
+  useEffect(() => {
+    if (!isValidId) return;
+
+    let active = true;
+    async function verifyInitial() {
+      try {
+        const res = await fetch("/api/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ letterId: trimmedId }),
+        });
+        const data = await res.json();
+        if (!active) return;
+
+        if (!res.ok) {
+          setError(data.error ?? "Verification failed. Please try again.");
+          setResult(null);
+        } else {
+          setError(null);
+          setResult(data as VerifyResponse);
+        }
+      } catch {
+        if (!active) return;
+        setError("Something went wrong while checking this letter. Please try again.");
+        setResult(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void verifyInitial();
+    return () => {
+      active = false;
+    };
+  }, [isValidId, trimmedId]);
+
+  // Optional: check that a PDF in hand is the same one that was issued
+  async function handleFile(file: File) {
+    if (!isValidId) return;
+
+    setFileName(file.name);
     setLoading(true);
     setError(null);
+
     try {
+      const hash = await sha256Hex(file);
       const res = await fetch("/api/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ letterId: letterID, hash }),
+        body: JSON.stringify({ letterId: trimmedId, hash }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -36,19 +87,6 @@ function VerifyLetterContent() {
     } finally {
       setLoading(false);
     }
-  }
-
-  // Verify automatically when the QR link is opened
-  useEffect(() => {
-    if (letterID) void runVerification();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [letterID]);
-
-  // Optional: check that a PDF in hand is the same one that was issued
-  async function handleFile(file: File) {
-    setFileName(file.name);
-    const hash = await sha256Hex(file);
-    await runVerification(hash);
   }
 
   return (
@@ -79,43 +117,43 @@ function VerifyLetterContent() {
         {result && <VerifyResult result={result} />}
       </div>
 
-      <section className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-        <h2 className="font-medium">Have the PDF in front of you?</h2>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Upload it to confirm the file is the same one the company issued.
-          It stays on your device.
-        </p>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={loading}
-          className="mt-3 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
-        >
-          {loading ? "Checking…" : "Choose the PDF"}
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/pdf"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void handleFile(file);
-            e.target.value = "";
-          }}
-        />
-        {fileName && (
-          <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-            Checked: {fileName}
+      {isValidId && (
+        <section className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+          <h2 className="font-medium">Have the PDF in front of you?</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            Upload it to confirm the file is the same one the company issued.
+            It stays on your device.
           </p>
-        )}
-      </section>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={loading}
+            className="mt-3 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          >
+            {loading ? "Checking…" : "Choose the PDF"}
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleFile(file);
+              e.target.value = "";
+            }}
+          />
+          {fileName && (
+            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+              Checked: {fileName}
+            </p>
+          )}
+        </section>
+      )}
     </main>
   );
 }
 
-// Next.js 16 (Cache Components) requires hooks that read the URL, such as
-// useParams(), to sit inside <Suspense>. This wrapper is the page's entry point.
 export default function VerifyLetterPage() {
   return (
     <Suspense
