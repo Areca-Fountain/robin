@@ -3,6 +3,7 @@
 import { useRef, useState, type DragEvent } from "react";
 import { sha256Hex } from "@/lib/hash";
 import VerifyResult, { type VerifyResponse } from "@/components/VerifyResult";
+import JudgeSampleFile from "@/components/JudgeSampleFile";
 
 export default function VerifyPage() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +60,16 @@ export default function VerifyPage() {
         Upload the PDF you received. We compare its fingerprint with the record
         on the Cardano blockchain. The file stays on your device.
       </p>
+
+      <div className="mt-6">
+        <JudgeSampleFile
+          title="Sample service letter for judges"
+          description="Download this PDF, then upload it below to see the blockchain verification in action."
+          href="/judges/service-letter-nethsara-gunathilaka.pdf"
+          fileName="service-letter-nethsara-gunathilaka.pdf"
+          buttonLabel="Download sample letter (PDF)"
+        />
+      </div>
 
       <div
         onDragOver={(e) => {
