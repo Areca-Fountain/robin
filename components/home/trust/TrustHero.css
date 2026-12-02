@@ -1,0 +1,228 @@
+/* ================================================================== */
+/* "Verified Work History." section  (components/home/trust/TrustHero) */
+/* Animation reference: Inspiration_1.mp4                               */
+/*   1. badge fades in                                                  */
+/*   2. headline words blur-in one by one, left to right                */
+/*   3. paragraph + button rise                                         */
+/*   4. orbit ring draws in; icons run along the ring, fading in at one */
+/*      end of the curve and out at the other, forever                  */
+/* TrustHero.tsx sets data-visible="true" every time the section is in  */
+/* view and "false" when it leaves, so the intro replays on every visit */
+/* ================================================================== */
+
+@property --th-a {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.th-ease {
+  --th-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Leaving the screen resets quickly (no delay); entering plays slowly,
+   with delays. So each rule below has a FAST base and a SLOW visible state. */
+
+/* --- 1. badge ------------------------------------------------------ */
+.th-badge {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  filter: blur(6px);
+  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+}
+[data-visible="true"] .th-badge {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition:
+    opacity 0.9s var(--th-ease),
+    transform 0.9s var(--th-ease),
+    filter 0.9s var(--th-ease);
+}
+
+/* --- 2. headline: every word blurs in ------------------------------ */
+.th-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 0.18em, 0);
+  filter: blur(14px);
+  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+}
+[data-visible="true"] .th-word {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition:
+    opacity 0.85s var(--th-ease),
+    transform 0.85s var(--th-ease),
+    filter 0.85s var(--th-ease);
+  transition-delay: calc(0.25s + var(--i, 0) * 0.11s);
+}
+
+/* --- 3. paragraph, button ------------------------------------------ */
+.th-rise {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  filter: blur(6px);
+  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+}
+[data-visible="true"] .th-rise {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition:
+    opacity 0.95s var(--th-ease),
+    transform 0.95s var(--th-ease),
+    filter 0.95s var(--th-ease);
+  transition-delay: var(--delay, 0s);
+}
+
+/* --- 4. orbit ------------------------------------------------------- */
+/* The stage is a size container: 1cqw = 1% of its width, so the whole
+   orbit scales with the screen exactly like the Figma frame (1440px). */
+.th-stage {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+.th-stage-in {
+  position: relative;
+  height: max(17.5cqw, 130px);
+  /* circle: radius 50cqw, centre 39.2cqw above the top of the stage */
+  --th-r: 50cqw;
+  --th-cy: -39.2cqw;
+  /* where the icons enter and leave the curve (angle from the bottom
+     of the circle: positive = left, negative = right) */
+  --th-from: 50deg;
+  --th-to: -50deg;
+}
+
+/* the faint ring itself (only its lower arc is visible) */
+.th-ring {
+  position: absolute;
+  left: 0;
+  top: calc(var(--th-cy) - var(--th-r));
+  width: 100cqw;
+  height: 100cqw;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(15, 61, 138, 0.13);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 68%, #000 93%);
+  mask-image: linear-gradient(to bottom, transparent 68%, #000 93%);
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: 50% 50%;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+[data-visible="true"] .th-ring {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 1.4s ease 0.9s,
+    transform 1.6s var(--th-ease) 0.9s;
+}
+
+/* One icon travelling along the ring, left -> right, then it starts over.
+   It fades in at the left end of the curve and fades out at the right end.
+   --dur = time for one full trip, --run-delay (negative) spaces the icons out. */
+.th-orbit {
+  --th-a: var(--base, 0deg);
+  position: absolute;
+  left: 50%;
+  top: var(--th-cy);
+  width: 0;
+  height: 0;
+  z-index: 1;
+  transform: rotate(var(--th-a)) translateY(var(--th-r)) rotate(calc(var(--th-a) * -1));
+  animation: th-run var(--dur, 28s) linear var(--run-delay, 0s) infinite;
+}
+[data-visible="false"] .th-orbit {
+  animation-play-state: paused; /* nothing runs while the section is off screen */
+}
+@keyframes th-run {
+  0%   { --th-a: var(--th-from); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { --th-a: var(--th-to); opacity: 0; }
+}
+
+/* the bird stays at the bottom of the ring, in front of the passing icons */
+.th-orbit--static {
+  --th-a: 0deg;
+  z-index: 2;
+  animation: none;
+  opacity: 1;
+}
+
+.th-icon {
+  position: absolute;
+  width: var(--sz);
+  height: var(--sz);
+  left: calc(var(--sz) / -2);
+  top: calc(var(--sz) / -2);
+  opacity: 0;
+  transform: scale(0.4);
+  filter: blur(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+}
+[data-visible="true"] .th-icon {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition:
+    opacity 0.9s var(--th-ease),
+    transform 1s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.9s var(--th-ease);
+  transition-delay: var(--pop, 1.4s);
+}
+.th-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* the Robin bird bobs gently */
+.th-bird {
+  animation: th-bob 5.5s ease-in-out 2.4s infinite alternate;
+  filter: drop-shadow(0 14px 22px rgba(15, 61, 138, 0.22));
+}
+[data-visible="false"] .th-bird {
+  animation-play-state: paused;
+}
+@keyframes th-bob {
+  from { transform: translate3d(0, -4px, 0) rotate(-1.5deg); }
+  to   { transform: translate3d(0, 6px, 0) rotate(1.5deg); }
+}
+
+/* --- sign up button ------------------------------------------------- */
+.th-cta {
+  background: linear-gradient(180deg, #0a97ff 0%, #0077e0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 30px -8px rgba(0, 136, 235, 0.55);
+  transition: transform 0.3s var(--th-ease, ease), box-shadow 0.3s ease;
+}
+.th-cta:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 16px 36px -8px rgba(0, 136, 235, 0.7);
+}
+.th-cta:active {
+  transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-badge, .th-word, .th-rise, .th-ring, .th-icon {
+    transition: none !important;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .th-orbit, .th-bird { animation: none; }
+  .th-orbit { opacity: 1; --th-a: var(--base, 0deg); }
+}
