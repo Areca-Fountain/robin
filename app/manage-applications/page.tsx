@@ -29,6 +29,8 @@ interface CompanyApplication {
   company_name: string;
   company_email?: string | null;
   br_number: string;
+  office_address?: string | null;
+  contact_number?: string | null;
   br_document_url: string;
   kyc_document_url: string;
   wallet_address: string;
@@ -86,6 +88,8 @@ export default function AdminDashboardPage() {
   const [editingApp, setEditingApp] = useState<CompanyApplication | null>(null);
   const [editCompanyName, setEditCompanyName] = useState("");
   const [editBrNumber, setEditBrNumber] = useState("");
+  const [editOfficeAddress, setEditOfficeAddress] = useState("");
+  const [editContactNumber, setEditContactNumber] = useState("");
   const [editRepName, setEditRepName] = useState("");
   const [editRepRole, setEditRepRole] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
@@ -235,6 +239,8 @@ export default function AdminDashboardPage() {
     setEditingApp(app);
     setEditCompanyName(app.company_name);
     setEditBrNumber(app.br_number);
+    setEditOfficeAddress(app.office_address || "");
+    setEditContactNumber(app.contact_number || "");
     setEditRepName(app.rep_name);
     setEditRepRole(app.rep_role);
   };
@@ -252,6 +258,8 @@ export default function AdminDashboardPage() {
         editDetails: {
           company_name: editCompanyName,
           br_number: editBrNumber,
+          office_address: editOfficeAddress,
+          contact_number: editContactNumber,
           rep_name: editRepName,
           rep_role: editRepRole,
         },
@@ -266,6 +274,8 @@ export default function AdminDashboardPage() {
                 ...item,
                 company_name: editCompanyName.trim(),
                 br_number: editBrNumber.trim(),
+                office_address: editOfficeAddress.trim(),
+                contact_number: editContactNumber.trim(),
                 rep_name: editRepName.trim(),
                 rep_role: editRepRole.trim(),
               }
@@ -426,7 +436,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Toggle Company Subscription Plan (Admin Override - works regardless of verification status)
+  // Toggle Company Subscription Plan
   const handleCompanyPlanOverride = async (
     app: CompanyApplication,
     plan: "Free" | "Premium"
@@ -461,7 +471,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Approve or Reject Registrar Profile KYC (NIC / BR)
+  // Approve or Reject Registrar Profile KYC
   const handleRegistrarKycUpdate = async (
     reg: RegistrarProfile,
     newStatus: "Verified" | "Rejected"
@@ -506,7 +516,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Toggle Registrar Subscription Plan (Admin Override)
+  // Toggle Registrar Subscription Plan
   const handleAdminPlanOverride = async (
     reg: RegistrarProfile,
     plan: "Free" | "Premium"
@@ -547,7 +557,8 @@ export default function AdminDashboardPage() {
       app.company_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       app.br_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
       app.rep_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (app.company_email || "").toLowerCase().includes(searchQuery.toLowerCase());
+      (app.company_email || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (app.contact_number || "").toLowerCase().includes(searchQuery.toLowerCase());
     return matchesStatus && matchesQuery;
   });
 
@@ -729,7 +740,6 @@ export default function AdminDashboardPage() {
 
       {/* MAIN ADMIN WORKSPACE */}
       <main className="flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
-        {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -744,7 +754,6 @@ export default function AdminDashboardPage() {
           </Button>
         </div>
 
-        {/* Feedback Banner */}
         {feedbackMsg && (
           <div
             className={`px-4 py-3 rounded-xl border text-sm ${
@@ -757,9 +766,7 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ===================================================================== */}
-        {/* 1. OVERVIEW & ANALYTICS                                               */}
-        {/* ===================================================================== */}
+        {/* 1. OVERVIEW & ANALYTICS */}
         {activeSection === "overview" && (
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -811,7 +818,6 @@ export default function AdminDashboardPage() {
               </Card>
             </div>
 
-            {/* Priority Verification Queue */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
@@ -893,15 +899,13 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ===================================================================== */}
-        {/* 2. COMPANY SUBMISSIONS (KYC & BR REVIEW)                              */}
-        {/* ===================================================================== */}
+        {/* 2. COMPANY SUBMISSIONS */}
         {activeSection === "company-submissions" && (
           <div className="space-y-6">
             <Card>
               <CardContent className="pt-6 flex flex-col sm:flex-row gap-4 justify-between">
                 <Input
-                  placeholder="Search company name, BR number, or company Gmail..."
+                  placeholder="Search company name, BR number, phone, or company Gmail..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="sm:max-w-md"
@@ -948,8 +952,8 @@ export default function AdminDashboardPage() {
                     <table className="w-full text-sm text-left border-collapse">
                       <thead>
                         <tr className="border-b bg-slate-100/80 text-slate-600 text-xs uppercase">
-                          <th className="py-3 px-4 font-semibold">Company &amp; BR</th>
-                          <th className="py-3 px-4 font-semibold">Company Gmail / Rep</th>
+                          <th className="py-3 px-4 font-semibold">Legal Company &amp; BR</th>
+                          <th className="py-3 px-4 font-semibold">Contact &amp; Login Gmail</th>
                           <th className="py-3 px-4 font-semibold">Source</th>
                           <th className="py-3 px-4 font-semibold">Plan</th>
                           <th className="py-3 px-4 font-semibold">Status</th>
@@ -979,7 +983,7 @@ export default function AdminDashboardPage() {
                                   {app.company_email || app.rep_email}
                                 </div>
                                 <div className="text-xs text-slate-500">
-                                  {app.rep_name} ({app.rep_role})
+                                  {app.contact_number || `${app.rep_name} (${app.rep_role})`}
                                 </div>
                               </td>
                               <td className="py-3.5 px-4 text-xs">
@@ -1071,9 +1075,7 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ===================================================================== */}
-        {/* 3. REGISTRAR VERIFICATIONS (NIC / BR KYC)                             */}
-        {/* ===================================================================== */}
+        {/* 3. REGISTRAR VERIFICATIONS */}
         {activeSection === "registrar-kyc" && (
           <Card>
             <CardHeader>
@@ -1178,9 +1180,7 @@ export default function AdminDashboardPage() {
           </Card>
         )}
 
-        {/* ===================================================================== */}
-        {/* 4. MANAGE USERS & SUBSCRIPTIONS                                       */}
-        {/* ===================================================================== */}
+        {/* 4. MANAGE USERS & SUBSCRIPTIONS */}
         {activeSection === "manage-users" && (
           <div className="space-y-6">
             <Card>
@@ -1354,17 +1354,15 @@ export default function AdminDashboardPage() {
         )}
       </main>
 
-      {/* ======================================================================= */}
-      {/* ADMIN EDIT COMPANY SUBMISSION MODAL (PENDING / UNDER REVIEW ONLY)       */}
-      {/* ======================================================================= */}
+      {/* ADMIN EDIT COMPANY SUBMISSION MODAL */}
       {editingApp && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Edit Submission Details</h2>
                 <p className="text-xs text-slate-500">
-                  Correct spelling or BR typos before approving verification.
+                  Correct spelling, address, contact, or BR typos before approving verification.
                 </p>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setEditingApp(null)}>
@@ -1374,7 +1372,7 @@ export default function AdminDashboardPage() {
 
             <form onSubmit={handleSaveEditDetails} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="admEditComp">Company Registered Name *</Label>
+                <Label htmlFor="admEditComp">Legal Company Name *</Label>
                 <Input
                   id="admEditComp"
                   value={editCompanyName}
@@ -1383,12 +1381,34 @@ export default function AdminDashboardPage() {
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditBr">Business Registration (BR) Number *</Label>
+                  <Input
+                    id="admEditBr"
+                    value={editBrNumber}
+                    onChange={(e) => setEditBrNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditPhone">Company Contact Number *</Label>
+                  <Input
+                    id="admEditPhone"
+                    type="tel"
+                    value={editContactNumber}
+                    onChange={(e) => setEditContactNumber(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="admEditBr">Business Registration (BR) Number *</Label>
+                <Label htmlFor="admEditAddress">Registered Office Address *</Label>
                 <Input
-                  id="admEditBr"
-                  value={editBrNumber}
-                  onChange={(e) => setEditBrNumber(e.target.value)}
+                  id="admEditAddress"
+                  value={editOfficeAddress}
+                  onChange={(e) => setEditOfficeAddress(e.target.value)}
                   required
                 />
               </div>
@@ -1431,9 +1451,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* ======================================================================= */}
-      {/* COMPANY SUBMISSION PREVIEW MODAL                                        */}
-      {/* ======================================================================= */}
+      {/* COMPANY SUBMISSION PREVIEW MODAL */}
       {selectedApp && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border">
@@ -1464,6 +1482,24 @@ export default function AdminDashboardPage() {
 
             <div className="p-6 overflow-y-auto space-y-6 flex-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl border">
+                <div>
+                  <span className="text-xs uppercase font-semibold text-slate-400 block">
+                    Registered Office Address
+                  </span>
+                  <p className="font-medium text-slate-900 mt-0.5">
+                    {selectedApp.office_address || "Not provided"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs uppercase font-semibold text-slate-400 block">
+                    Company Contact Number
+                  </span>
+                  <p className="font-medium text-slate-900 mt-0.5">
+                    {selectedApp.contact_number || "Not provided"}
+                  </p>
+                </div>
+
                 <div>
                   <span className="text-xs uppercase font-semibold text-slate-400 block">
                     Contact / Representative
@@ -1595,9 +1631,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* ======================================================================= */}
-      {/* REGISTRAR KYC PREVIEW MODAL                                             */}
-      {/* ======================================================================= */}
+      {/* REGISTRAR KYC PREVIEW MODAL */}
       {selectedRegistrar && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">

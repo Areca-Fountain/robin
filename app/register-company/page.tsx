@@ -36,6 +36,8 @@ interface SubmittedApplication {
   company_name: string;
   company_email?: string;
   br_number: string;
+  office_address: string;
+  contact_number: string;
   wallet_address: string;
   status: string;
 }
@@ -44,6 +46,8 @@ export default function RegisterCompanyPage() {
   // 1. Company & Representative Basic Details
   const [companyName, setCompanyName] = useState("");
   const [brNumber, setBrNumber] = useState("");
+  const [officeAddress, setOfficeAddress] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
   const [repName, setRepName] = useState("");
   const [repRole, setRepRole] = useState("");
@@ -166,6 +170,8 @@ export default function RegisterCompanyPage() {
           accountType: "company",
           companyName: companyName.trim(),
           brNumber: brNumber.trim(),
+          officeAddress: officeAddress.trim(),
+          contactNumber: contactNumber.trim(),
           email: companyEmail.trim().toLowerCase(),
           repName: repName.trim(),
           repRole: repRole.trim() || "Authorized Representative",
@@ -216,29 +222,41 @@ export default function RegisterCompanyPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="bg-slate-100 p-4 rounded-lg space-y-2">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Company Name:</span>
-                <span className="font-medium text-slate-900">{submittedData.company_name}</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Legal Company Name:</span>
+                <span className="font-medium text-slate-900 text-right">{submittedData.company_name}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">BR / ROC Number:</span>
-                <span className="font-medium text-slate-900">{submittedData.br_number}</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">BR / ROC Number:</span>
+                <span className="font-medium text-slate-900 text-right">{submittedData.br_number}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Login Username:</span>
-                <span className="font-mono font-semibold text-indigo-700">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Login Username:</span>
+                <span className="font-mono font-semibold text-indigo-700 text-right">
                   {submittedData.username || username}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Company Official Email:</span>
-                <span className="font-medium text-slate-900">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Registered Office:</span>
+                <span className="font-medium text-slate-900 text-right">
+                  {submittedData.office_address || officeAddress}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Contact Number:</span>
+                <span className="font-medium text-slate-900 text-right">
+                  {submittedData.contact_number || contactNumber}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Company Official Email:</span>
+                <span className="font-medium text-slate-900 text-right">
                   {submittedData.company_email || submittedData.rep_email}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Contact Person:</span>
-                <span className="font-medium text-slate-900">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Contact Person:</span>
+                <span className="font-medium text-slate-900 text-right">
                   {submittedData.rep_name} ({submittedData.rep_role})
                 </span>
               </div>
@@ -296,7 +314,7 @@ export default function RegisterCompanyPage() {
               Register as a Company
             </h1>
             <p className="text-slate-500 mt-1">
-              Enter your business details, set up your login username and password, upload your BR/ROC document, and connect your Cardano Lace wallet.
+              Enter your legal business details, set up your login username and password, upload your BR/ROC document, and connect your Cardano Lace wallet.
             </p>
           </div>
           <Badge variant="secondary" className="text-xs px-3 py-1">
@@ -314,15 +332,15 @@ export default function RegisterCompanyPage() {
           {/* Step 1: Basic Business Details */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">1. Basic Business Details</CardTitle>
+              <CardTitle className="text-lg">1. Legal Business &amp; Contact Details</CardTitle>
               <CardDescription>
-                Enter your company name, BR/ROC number, and official email address.
+                Enter your legal company name, BR/ROC number, registered office address, contact number, and official email address.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName">Company Registered Name *</Label>
+                  <Label htmlFor="companyName">Legal Company Name *</Label>
                   <Input
                     id="companyName"
                     placeholder="e.g. Areca Fountain (Pvt) Ltd"
@@ -344,15 +362,39 @@ export default function RegisterCompanyPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="companyEmail">Company Official Email *</Label>
+                <Label htmlFor="officeAddress">Registered Office Address *</Label>
                 <Input
-                  id="companyEmail"
-                  type="email"
-                  placeholder="company.official@gmail.com"
-                  value={companyEmail}
-                  onChange={(e) => setCompanyEmail(e.target.value)}
+                  id="officeAddress"
+                  placeholder="e.g. No. 45, Galle Road, Colombo 03"
+                  value={officeAddress}
+                  onChange={(e) => setOfficeAddress(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contactNumber">Company Contact Number *</Label>
+                  <Input
+                    id="contactNumber"
+                    type="tel"
+                    placeholder="e.g. +94 11 234 5678"
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="companyEmail">Company Official Email *</Label>
+                  <Input
+                    id="companyEmail"
+                    type="email"
+                    placeholder="company.official@gmail.com"
+                    value={companyEmail}
+                    onChange={(e) => setCompanyEmail(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

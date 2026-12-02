@@ -31,7 +31,6 @@ async function findOrCreateAuthUser(
     return created.user;
   }
 
-  // If the auth user already exists (e.g. previously signed in via Google OAuth), attach password
   const { data: listData, error: listError } = await supabase.auth.admin.listUsers({
     page: 1,
     perPage: 1000,
@@ -136,6 +135,8 @@ export async function POST(req: Request) {
     // Company registration
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     const brNumber = typeof body.brNumber === "string" ? body.brNumber.trim() : "";
+    const officeAddress = typeof body.officeAddress === "string" ? body.officeAddress.trim() : "";
+    const contactNumber = typeof body.contactNumber === "string" ? body.contactNumber.trim() : "";
     const repName = typeof body.repName === "string" ? body.repName.trim() : "";
     const repRole =
       typeof body.repRole === "string" && body.repRole.trim()
@@ -149,9 +150,20 @@ export async function POST(req: Request) {
     const walletAddress =
       typeof body.walletAddress === "string" ? body.walletAddress.trim() : "";
 
-    if (!companyName || !brNumber || !repName || !brDocUrl || !walletAddress) {
+    if (
+      !companyName ||
+      !brNumber ||
+      !officeAddress ||
+      !contactNumber ||
+      !repName ||
+      !brDocUrl ||
+      !walletAddress
+    ) {
       return Response.json(
-        { error: "All required company details, BR document, and wallet address must be provided." },
+        {
+          error:
+            "All required company details, office address, contact number, BR document, and wallet address must be provided.",
+        },
         { status: 400 }
       );
     }
@@ -174,6 +186,8 @@ export async function POST(req: Request) {
           company_name: companyName,
           company_email: email,
           br_number: brNumber,
+          office_address: officeAddress,
+          contact_number: contactNumber,
           br_document_url: brDocUrl,
           kyc_document_url: brDocUrl,
           wallet_address: walletAddress,
