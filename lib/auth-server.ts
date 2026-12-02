@@ -4,11 +4,11 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export type CompanyRole = "primary" | "secondary" | "team";
 
-/** What a signed-in Google account is allowed to be. One account, one role. */
+/** What a signed-in account is allowed to be. One account, one role. */
 export type AccountRole = "admin" | "company" | "registrar" | "none";
 
 export interface CompanyContext {
-  /** The signed-in Google account */
+  /** The signed-in account email */
   email: string;
   role: CompanyRole;
   companyId: string;
@@ -57,7 +57,7 @@ export interface AuthedUser {
   fullName: string;
 }
 
-/** Reads the Google login token from the request and returns the verified user */
+/** Reads the login bearer token from the request and returns the verified user */
 export async function authenticate(req: Request): Promise<AuthedUser> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
@@ -76,9 +76,96 @@ export async function authenticate(req: Request): Promise<AuthedUser> {
   return { id: user.id, email: user.email.toLowerCase(), fullName };
 }
 
-/** Escapes % _ \ so an email can be used safely in an ILIKE filter */
+/** Escapes % _ \ so a string can be used safely in an ILIKE filter */
 function likeEscape(value: string) {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,30}$/;
+
+export function normalizeUsername(raw: unknown): string {
+  return typeof raw === "string" ? raw.trim().toLowerCase() : "";
+}
+
+export function validateUsernameFormat(username: string): string | null {
+  if (!username) return "Username is required.";
+  if (!USERNAME_REGEX.test(username)) {
+    return "Username must be 3-30 characters and contain only letters, numbers, dots, underscores, or hyphens.";
+  }
+  return null;
+}
+
+/** Ensures a username is globally unique across both company and registrar accounts */
+export async function assertUsernameAvailable(rawUsername: string) {
+  const username = normalizeUsername(rawUsername);
+  const formatError = validateUsernameFormat(username);
+  if (formatError) {
+    throw new AuthError(formatError, 400);
+  }
+
+  const supabase = getSupabaseAdmin();
+  const [{ data: companyRows, error: compErr }, { data: regRows, error: regErr }] =
+    await Promise.all([
+      supabase
+        .from("company_applications")
+        .select("id")
+        .ilike("username", likeEscape(username))
+        .limit(1),
+      supabase
+        .from("registrar_profiles")
+        .select("user_id")
+        .ilike("username", likeEscape(username))
+        .limit(1),
+    ]);
+
+  if (compErr) throw compErr;
+  if (regErr) throw regErr;
+
+  if ((companyRows ?? []).length > 0 || (regRows ?? []).length > 0) {
+    throw new AuthError("That username is already taken. Please choose another one.", 409);
+  }
+}
+
+/** Resolves a username to its associated login email and portal type */
+export async function resolveLoginByUsername(rawUsername: string): Promise<{
+  email: string;
+  accountType: "company" | "registrar";
+} | null> {
+  const username = normalizeUsername(rawUsername);
+  if (!username) return null;
+
+  const supabase = getSupabaseAdmin();
+  const [{ data: companyRows, error: compErr }, { data: regRows, error: regErr }] =
+    await Promise.all([
+      supabase
+        .from("company_applications")
+        .select("id, company_email, rep_email, status")
+        .ilike("username", likeEscape(username)),
+      supabase
+        .from("registrar_profiles")
+        .select("user_id, email")
+        .ilike("username", likeEscape(username))
+        .limit(1),
+    ]);
+
+  if (compErr) throw compErr;
+  if (regErr) throw regErr;
+
+  const companies = companyRows ?? [];
+  if (companies.length > 0) {
+    const preferred = companies.find((c) => c.status === "Verified") ?? companies[0];
+    const email = norm(preferred.company_email) || norm(preferred.rep_email);
+    if (email) {
+      return { email, accountType: "company" };
+    }
+  }
+
+  const registrar = (regRows ?? [])[0];
+  if (registrar?.email) {
+    return { email: norm(registrar.email), accountType: "registrar" };
+  }
+
+  return null;
 }
 
 interface ApplicationRow {
@@ -101,17 +188,23 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
 /**
  * Finds the application whose company login email is this address.
- *  - company_email is the company's login (set by both the company form and registrars)
- *  - rep_email only counts for old rows that have no company_email and were not
- *    submitted by a registrar (rep_email on a registrar submission is the REGISTRAR)
+ * - company_email is the company's login (set by both the company form and registrars)
+ * - rep_email only counts for old rows that have no company_email and were not
+ *   submitted by a registrar (rep_email on a registrar submission is the REGISTRAR)
  */
 export async function findApplicationByPrimaryEmail(
   email: string
 ): Promise<ApplicationRow | null> {
   const supabase = getSupabaseAdmin();
   const [byCompany, byRep] = await Promise.all([
-    supabase.from("company_applications").select(APPLICATION_COLUMNS).ilike("company_email", likeEscape(email)),
-    supabase.from("company_applications").select(APPLICATION_COLUMNS).ilike("rep_email", likeEscape(email)),
+    supabase
+      .from("company_applications")
+      .select(APPLICATION_COLUMNS)
+      .ilike("company_email", likeEscape(email)),
+    supabase
+      .from("company_applications")
+      .select(APPLICATION_COLUMNS)
+      .ilike("rep_email", likeEscape(email)),
   ]);
   if (byCompany.error) throw byCompany.error;
   if (byRep.error) throw byRep.error;
@@ -203,10 +296,10 @@ export interface Account {
 
 /**
  * Decides what a signed-in account is. Exactly one role:
- *  1. email is in ADMIN_EMAILS                -> admin
- *  2. email belongs to a company              -> company
- *  3. user registered as a registrar          -> registrar
- *  4. otherwise                               -> none (not registered yet)
+ * 1. email is in ADMIN_EMAILS                -> admin
+ * 2. email belongs to a company              -> company
+ * 3. user registered as a registrar          -> registrar
+ * 4. otherwise                               -> none (not registered yet)
  * An account that is both a company and a registrar is refused (conflict).
  */
 export async function resolveAccount(user: AuthedUser): Promise<Account> {
@@ -223,7 +316,7 @@ export async function resolveAccount(user: AuthedUser): Promise<Account> {
       role: "none",
       company: null,
       conflict:
-        "This Google account is linked to both a registrar and a company. An account can only have one role, so please contact the Robin team.",
+        "This account is linked to both a registrar and a company. An account can only have one role, so please contact the Robin team.",
     };
   }
   if (company) return { user, role: "company", company, conflict: null };
@@ -244,14 +337,14 @@ export async function requireCompany(req: Request): Promise<CompanyContext> {
   }
   if (account.role === "registrar") {
     throw new AuthError(
-      "This Google account is a registrar account, so it can't open a company dashboard.",
+      "This account is a registrar account, so it can't open a company dashboard.",
       403,
       "registrar"
     );
   }
   if (!account.company) {
     throw new AuthError(
-      "This Google account is not linked to any company. Use the email the company registered with, or ask your company to add you in Assign Team.",
+      "This account is not linked to any company. Use the credentials your company registered with, or ask your company to add you in Assign Team.",
       403,
       "none"
     );
@@ -275,7 +368,10 @@ export async function requireAdmin(req: Request): Promise<AuthedUser> {
 export async function assertEmailFreeForCompany(email: string) {
   const clean = email.trim().toLowerCase();
   if (isAdminEmail(clean)) {
-    throw new AuthError("That email belongs to a Robin admin, so it can't be used for a company.", 409);
+    throw new AuthError(
+      "That email belongs to a Robin admin, so it can't be used for a company.",
+      409
+    );
   }
   const { data, error } = await getSupabaseAdmin()
     .from("registrar_profiles")
@@ -284,20 +380,54 @@ export async function assertEmailFreeForCompany(email: string) {
     .limit(1);
   if (error) throw error;
   if ((data ?? []).length > 0) {
-    throw new AuthError("That email belongs to a registrar account, so it can't be used for a company.", 409);
+    throw new AuthError(
+      "That email belongs to a registrar account, so it can't be used for a company.",
+      409
+    );
   }
 }
 
-/** Makes a first-time Google login a registrar (only when it has no other role yet) */
-export async function createRegistrarProfile(user: AuthedUser) {
+/** Ensures an email is not already linked to a company or admin before registering a registrar */
+export async function assertEmailFreeForRegistrar(email: string) {
+  const clean = email.trim().toLowerCase();
+  if (isAdminEmail(clean)) {
+    throw new AuthError(
+      "That email belongs to a Robin admin, so it can't be used for a registrar account.",
+      409
+    );
+  }
+  const company = await findCompanyContext(clean);
+  if (company) {
+    throw new AuthError(
+      "That email belongs to a company account, so it can't be used as a registrar.",
+      409
+    );
+  }
+  const { data, error } = await getSupabaseAdmin()
+    .from("registrar_profiles")
+    .select("user_id")
+    .ilike("email", likeEscape(clean))
+    .limit(1);
+  if (error) throw error;
+  if ((data ?? []).length > 0) {
+    throw new AuthError("A registrar account with this email already exists. Please sign in.", 409);
+  }
+}
+
+/** Makes a first-time login a registrar (only when it has no other role yet) */
+export async function createRegistrarProfile(
+  user: AuthedUser,
+  extra?: { username?: string; fullName?: string }
+) {
   const { error } = await getSupabaseAdmin()
     .from("registrar_profiles")
     .upsert(
       {
         user_id: user.id,
         email: user.email,
+        username: extra?.username ? normalizeUsername(extra.username) : null,
         registrar_type: "Individual",
-        full_name: user.fullName,
+        full_name: extra?.fullName?.trim() || user.fullName,
         private_address: "",
         contact_number: "",
         nic_or_br_number: "",

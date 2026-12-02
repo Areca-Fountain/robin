@@ -7,11 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fetchAccount, type AccountInfo } from "@/lib/client-auth";
-import GooeyNav from "@/components/GooeyNav"; // installed by: npx shadcn@latest add @react-bits/GooeyNav-TS-CSS
-
-/* ------------------------------------------------------------------ */
-/* Static links (same for everyone)                                    */
-/* ------------------------------------------------------------------ */
+import GooeyNav from "@/components/GooeyNav";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -20,27 +16,21 @@ const LINKS = [
   { href: "/about", label: "About us" },
 ];
 
-/** The filled pill that points each role to its own portal */
 const DASHBOARD_LABEL = {
   registrar: "Registrar Dashboard",
   company: "Company Dashboard",
   admin: "Admin Dashboard",
 } as const;
 
-/** Signed-out dropdowns: two ways to register, two ways to log in */
 const REGISTER_OPTIONS = [
-  { href: "/register-company", label: "Register a Company", hint: "Upload your BR and connect Lace" },
-  { href: "/registrar", label: "Become a Registrar", hint: "Register companies for others" },
+  { href: "/register-company", label: "Register a Company", hint: "Create credentials, upload BR & connect Lace" },
+  { href: "/registrar", label: "Become a Registrar", hint: "Register with username & password" },
 ];
 const LOGIN_OPTIONS = [
-  { href: "/login", label: "Company Login", hint: "Issue and manage service letters" },
-  { href: "/login", label: "Team Login", hint: "Sign in with your assigned team email" },
-  { href: "/registrar", label: "Registrar Login", hint: "Manage your submissions" },
+  { href: "/login", label: "Company Login", hint: "Sign in with username & password" },
+  { href: "/login", label: "Team Login", hint: "Sign in with your assigned team account" },
+  { href: "/registrar", label: "Registrar Login", hint: "Sign in with registrar username & password" },
 ];
-
-/* ------------------------------------------------------------------ */
-/* Who is signed in? (own small hook so the bar re-checks on navigation) */
-/* ------------------------------------------------------------------ */
 
 function useNavAccount() {
   const pathname = usePathname();
@@ -98,10 +88,6 @@ function useNavAccount() {
   return { loading, account };
 }
 
-/* ------------------------------------------------------------------ */
-/* Small pieces                                                        */
-/* ------------------------------------------------------------------ */
-
 function NavLink({
   href,
   label,
@@ -129,7 +115,6 @@ function NavLink({
   );
 }
 
-/** Pill-shaped dropdown used by "Register Now" and "Log in" */
 function Dropdown({
   label,
   options,
@@ -203,10 +188,6 @@ function Dropdown({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* The navbar                                                          */
-/* ------------------------------------------------------------------ */
-
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -215,11 +196,10 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const isHome = pathname === "/";
 
-  // Home only: the bar floats over the hero and gets a stronger shadow once you scroll
   useEffect(() => {
     if (!isHome) return;
     const onScroll = () => setScrolled(window.scrollY > 24);
-    const raf = requestAnimationFrame(onScroll); // also covers a restored scroll position
+    const raf = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
@@ -233,20 +213,14 @@ export default function Navbar() {
   const dashboardHref = account && account.role !== "none" ? account.home : null;
   const dashboardLabel = role !== "none" ? DASHBOARD_LABEL[role] : null;
 
-  // Exact page or a sub-page of it ("/verify-private" no longer lights up "/verify")
   function isActive(href: string) {
     return pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
   }
 
-  // Gooey desktop links -------------------------------------------------
-  // -1 = none of the four links matches the current page (e.g. /dashboard)
   const pageIndex = LINKS.findIndex((l) => isActive(l.href));
-  // Set on click so the blob starts moving right away instead of waiting for the route to load
   const [pending, setPending] = useState<number | null>(null);
   const gooeyIndex = pending ?? pageIndex;
 
-  // When the page changes: close the mobile menu and drop the click-time blob position.
-  // (Adjusting state while rendering, the pattern React recommends instead of an effect.)
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
@@ -254,7 +228,6 @@ export default function Navbar() {
     setPending(null);
   }
 
-  // GooeyNav renders plain <a href>. Turn those clicks into client-side navigation.
   function onGooeyClick(e: React.MouseEvent<HTMLElement>) {
     const a = (e.target as HTMLElement).closest("a");
     const href = a?.getAttribute("href");
@@ -271,7 +244,6 @@ export default function Navbar() {
     router.refresh();
   }
 
-  /* Right-hand side, desktop */
   const desktopActions = loading ? (
     <div className="h-9 w-64 animate-pulse rounded-full bg-robin-navy/10" aria-hidden />
   ) : dashboardHref && dashboardLabel ? (
@@ -321,7 +293,6 @@ export default function Navbar() {
         }`}
       >
         <div className="flex items-center justify-between gap-4 px-4 py-2 sm:px-8 lg:gap-5 xl:gap-10">
-          {/* Logo */}
           <Link
             href="/"
             aria-label="Robin home"
@@ -338,7 +309,6 @@ export default function Navbar() {
             />
           </Link>
 
-          {/* Desktop links */}
           <div
             className={`robin-gooey hidden lg:block${gooeyIndex < 0 ? " robin-gooey--none" : ""}`}
             onClickCapture={onGooeyClick}
@@ -361,10 +331,8 @@ export default function Navbar() {
             />
           </div>
 
-          {/* Desktop actions */}
           <div className="hidden items-center gap-2 lg:flex">{desktopActions}</div>
 
-          {/* Mobile toggle */}
           <button
             type="button"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -376,7 +344,6 @@ export default function Navbar() {
           </button>
         </div>
 
-        {/* Mobile panel */}
         <div
           inert={!mobileOpen}
           aria-hidden={!mobileOpen}

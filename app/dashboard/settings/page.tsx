@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
 import { useCompany, type Me } from "@/components/dashboard/CompanyProvider";
 import WalletSetupCard from "@/components/dashboard/WalletSetupCard";
 import { uploadDocument } from "@/lib/documents-client";
@@ -336,6 +337,16 @@ export default function DashboardSettingsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Password Change States
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   const refreshMembers = useCallback(async () => {
     try {
       const res = await authFetch("/api/team", { action: "list" });
@@ -393,6 +404,59 @@ export default function DashboardSettingsPage() {
     if (await call({ action: "add", role: "secondary", email })) setEmail("");
   }
 
+  async function handleChangePassword(e: FormEvent) {
+    e.preventDefault();
+    setPasswordFeedback(null);
+
+    if (newPassword.length < 6) {
+      setPasswordFeedback({
+        type: "error",
+        text: "New password must be at least 6 characters long.",
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordFeedback({
+        type: "error",
+        text: "New password and confirmation do not match.",
+      });
+      return;
+    }
+
+    setUpdatingPassword(true);
+    try {
+      if (currentPassword && me?.email) {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email: me.email,
+          password: currentPassword,
+        });
+        if (verifyError) {
+          throw new Error("Current password is incorrect.");
+        }
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (updateError) throw updateError;
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordFeedback({
+        type: "success",
+        text: "Password updated successfully.",
+      });
+    } catch (err) {
+      setPasswordFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not update password.",
+      });
+    } finally {
+      setUpdatingPassword(false);
+    }
+  }
+
   if (!me) return null;
   const isPrimary = me.role === "primary";
 
@@ -426,6 +490,82 @@ export default function DashboardSettingsPage() {
             <p className="break-all font-medium text-slate-900">{me.company.primaryEmail}</p>
           </div>
           <WalletSetupCard />
+        </CardContent>
+      </Card>
+
+      <Card className="border-slate-200 shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-lg">Change Password</CardTitle>
+          <CardDescription>
+            Update the password for your company login ({me.email}).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleChangePassword} className="space-y-4 max-w-xl">
+            <div className="space-y-1.5">
+              <Label htmlFor="compCurrentPass">
+                Current Password{" "}
+                <span className="text-xs font-normal text-slate-400">
+                  (leave blank if setting a password for the first time)
+                </span>
+              </Label>
+              <Input
+                id="compCurrentPass"
+                type="password"
+                placeholder="Enter current password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="compNewPass">New Password *</Label>
+                <Input
+                  id="compNewPass"
+                  type="password"
+                  placeholder="Min 6 characters"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="compConfPass">Confirm New Password *</Label>
+                <Input
+                  id="compConfPass"
+                  type="password"
+                  placeholder="Re-enter new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+            </div>
+
+            {passwordFeedback && (
+              <p
+                className={`rounded-lg border px-4 py-2.5 text-sm ${
+                  passwordFeedback.type === "success"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-red-300 bg-red-50 text-red-800"
+                }`}
+              >
+                {passwordFeedback.text}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              disabled={updatingPassword}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {updatingPassword ? "Updating Password..." : "Update Password"}
+            </Button>
+          </form>
         </CardContent>
       </Card>
 
