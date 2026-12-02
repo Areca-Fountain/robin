@@ -58,3 +58,12 @@ robin-midnight-admin-secret.json
 robin-*secret*.json
 robin-*issuer*.json
 robin-credential-*.json
+
+# Logs & local debug files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.next/

@@ -36,6 +36,8 @@ interface SubmittedApplication {
   company_name: string;
   company_email?: string;
   br_number: string;
+  office_address: string;
+  contact_number: string;
   wallet_address: string;
   status: string;
 }
@@ -44,6 +46,8 @@ export default function RegisterCompanyPage() {
   // 1. Company & Representative Basic Details
   const [companyName, setCompanyName] = useState("");
   const [brNumber, setBrNumber] = useState("");
+  const [officeAddress, setOfficeAddress] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
   const [repName, setRepName] = useState("");
   const [repRole, setRepRole] = useState("");
@@ -102,11 +106,10 @@ export default function RegisterCompanyPage() {
   };
 
   // Upload a document through our server (the storage bucket is private).
-  // Returns the storage path to save in the database.
   const uploadFileToSupabase = async (file: File, folder: string) =>
     uploadDocument(file, folder as UploadPurpose);
 
-  // Submit Application (Works without signing in — only Lace wallet connection is needed)
+  // Submit Application
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
@@ -124,7 +127,6 @@ export default function RegisterCompanyPage() {
     setIsSubmitting(true);
 
     try {
-      // One account, one role: registrar and admin emails can't become company logins
       const emailRes = await fetch("/api/auth/check-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -156,6 +158,8 @@ export default function RegisterCompanyPage() {
             company_name: companyName.trim(),
             company_email: cleanEmail,
             br_number: brNumber.trim(),
+            office_address: officeAddress.trim(),
+            contact_number: contactNumber.trim(),
             br_document_url: brDocUrl,
             kyc_document_url: brDocUrl,
             wallet_address: walletAddress,
@@ -203,23 +207,31 @@ export default function RegisterCompanyPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="bg-slate-100 p-4 rounded-lg space-y-2">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Company Name:</span>
-                <span className="font-medium text-slate-900">{submittedData.company_name}</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Legal Company Name:</span>
+                <span className="font-medium text-slate-900 text-right">{submittedData.company_name}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">BR / ROC Number:</span>
-                <span className="font-medium text-slate-900">{submittedData.br_number}</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">BR / ROC Number:</span>
+                <span className="font-medium text-slate-900 text-right">{submittedData.br_number}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Company Login Gmail:</span>
-                <span className="font-medium text-slate-900">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Registered Office:</span>
+                <span className="font-medium text-slate-900 text-right">{submittedData.office_address}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Contact Number:</span>
+                <span className="font-medium text-slate-900 text-right">{submittedData.contact_number}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Company Login Gmail:</span>
+                <span className="font-medium text-slate-900 text-right">
                   {submittedData.company_email || submittedData.rep_email}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Contact Person:</span>
-                <span className="font-medium text-slate-900">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Contact Person:</span>
+                <span className="font-medium text-slate-900 text-right">
                   {submittedData.rep_name} ({submittedData.rep_role})
                 </span>
               </div>
@@ -275,7 +287,7 @@ export default function RegisterCompanyPage() {
               Register as a Company
             </h1>
             <p className="text-slate-500 mt-1">
-              Enter your basic business details, upload your BR/ROC document, and connect your Cardano Lace wallet. No sign-in required.
+              Enter your legal business details, upload your BR/ROC document, and connect your Cardano Lace wallet. No sign-in required.
             </p>
           </div>
           <Badge variant="secondary" className="text-xs px-3 py-1">
@@ -293,15 +305,15 @@ export default function RegisterCompanyPage() {
           {/* Step 1: Basic Business Details */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">1. Basic Business Details</CardTitle>
+              <CardTitle className="text-lg">1. Legal Business &amp; Contact Details</CardTitle>
               <CardDescription>
-                Enter your company name, BR/ROC number, and official Gmail address (used later to access your Company Dashboard).
+                Enter your legal company name, BR/ROC number, registered office address, contact number, and official Gmail address.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName">Company Registered Name *</Label>
+                  <Label htmlFor="companyName">Legal Company Name *</Label>
                   <Input
                     id="companyName"
                     placeholder="e.g. Areca Fountain (Pvt) Ltd"
@@ -323,15 +335,39 @@ export default function RegisterCompanyPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="companyEmail">Company Official Email (Gmail Preferred) *</Label>
+                <Label htmlFor="officeAddress">Registered Office Address *</Label>
                 <Input
-                  id="companyEmail"
-                  type="email"
-                  placeholder="company.official@gmail.com"
-                  value={companyEmail}
-                  onChange={(e) => setCompanyEmail(e.target.value)}
+                  id="officeAddress"
+                  placeholder="e.g. No. 45, Galle Road, Colombo 03"
+                  value={officeAddress}
+                  onChange={(e) => setOfficeAddress(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contactNumber">Company Contact Number *</Label>
+                  <Input
+                    id="contactNumber"
+                    type="tel"
+                    placeholder="e.g. +94 11 234 5678"
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="companyEmail">Company Official Email (Gmail Preferred) *</Label>
+                  <Input
+                    id="companyEmail"
+                    type="email"
+                    placeholder="company.official@gmail.com"
+                    value={companyEmail}
+                    onChange={(e) => setCompanyEmail(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -392,7 +428,7 @@ export default function RegisterCompanyPage() {
             </CardContent>
           </Card>
 
-          {/* Step 3: Connect Lace Wallet (No Sign-in Required) */}
+          {/* Step 3: Connect Lace Wallet */}
           <Card className="border-slate-300">
             <CardHeader>
               <CardTitle className="text-lg">3. Connect Cardano Lace Wallet</CardTitle>

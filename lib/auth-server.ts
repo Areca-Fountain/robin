@@ -13,6 +13,9 @@ export interface CompanyContext {
   role: CompanyRole;
   companyId: string;
   companyName: string;
+  brNumber: string;
+  officeAddress: string;
+  contactNumber: string;
   /** Pending | Verified | Rejected */
   status: string;
   verified: boolean;
@@ -81,6 +84,9 @@ function likeEscape(value: string) {
 interface ApplicationRow {
   id: string;
   company_name: string;
+  br_number: string | null;
+  office_address: string | null;
+  contact_number: string | null;
   status: string;
   wallet_address: string;
   rep_email: string;
@@ -89,7 +95,7 @@ interface ApplicationRow {
 }
 
 const APPLICATION_COLUMNS =
-  "id, company_name, status, wallet_address, rep_email, company_email, registrar_user_id";
+  "id, company_name, br_number, office_address, contact_number, status, wallet_address, rep_email, company_email, registrar_user_id";
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
@@ -133,6 +139,9 @@ function toContext(
     role,
     companyId: app.id,
     companyName: app.company_name,
+    brNumber: app.br_number ?? "",
+    officeAddress: app.office_address ?? "",
+    contactNumber: app.contact_number ?? "",
     status: app.status,
     verified: app.status === "Verified",
     walletAddress: app.wallet_address,

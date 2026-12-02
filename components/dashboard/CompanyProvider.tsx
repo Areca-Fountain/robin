@@ -26,6 +26,9 @@ export interface Me {
   company: {
     id: string;
     name: string;
+    brNumber: string;
+    officeAddress: string;
+    contactNumber: string;
     status: string;
     verified: boolean;
     walletAddress: string;
