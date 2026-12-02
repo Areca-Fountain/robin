@@ -80,7 +80,7 @@ export function PrivateOverview() {
   const revoked = letters.length - active;
 
   return (
-    <Card className="border-slate-200 shadow-sm">
+    <Card className="db-card anim-rise rounded-3xl border border-white/80 bg-white/85 py-2 shadow-[0_8px_30px_rgba(15,61,138,0.08)] ring-0 backdrop-blur-md [--delay:400ms] [--card-spacing:--spacing(5)]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-lg">Private letters (Midnight)</CardTitle>
@@ -106,15 +106,15 @@ export function PrivateOverview() {
         {loaded && !failed && issuer && (
           <>
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-lg bg-slate-50 px-2 py-3">
+              <div className="rounded-2xl bg-robin-blue/8 px-2 py-3">
                 <p className="text-2xl font-bold text-slate-900">{letters.length}</p>
                 <p className="text-xs text-slate-500">Issued</p>
               </div>
-              <div className="rounded-lg bg-slate-50 px-2 py-3">
+              <div className="rounded-2xl bg-robin-blue/8 px-2 py-3">
                 <p className="text-2xl font-bold text-slate-900">{active}</p>
                 <p className="text-xs text-slate-500">Active</p>
               </div>
-              <div className="rounded-lg bg-slate-50 px-2 py-3">
+              <div className="rounded-2xl bg-robin-blue/8 px-2 py-3">
                 <p className="text-2xl font-bold text-slate-900">{revoked}</p>
                 <p className="text-xs text-slate-500">Revoked</p>
               </div>
