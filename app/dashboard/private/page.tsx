@@ -1,18 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EyeOff, Fingerprint, Lock, ShieldCheck } from "lucide-react";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  AI_FIELD,
+  AI_OUTLINE,
+  Field,
+  Notice,
+  PageHero,
+  StatusPill,
+  StepCard,
+  Thinking,
+} from "@/components/dashboard/ai-ui";
 import { connectLaceMidnight } from "@/lib/midnight/lace-connector";
 import { MIDNIGHT_CONTRACT_ADDRESS, MIDNIGHT_NETWORK_ID } from "@/lib/midnight/config";
 import {
@@ -301,80 +304,92 @@ export default function PrivateLettersPage() {
   }
 
   const statusBadge = !dbIssuer ? (
-    <Badge className="bg-slate-500 text-white">Not submitted</Badge>
+    <StatusPill tone="off">Not submitted</StatusPill>
   ) : dbIssuer.status === "registered" ? (
-    <Badge className="bg-emerald-600 text-white">Registered on Midnight</Badge>
+    <StatusPill tone="ok">Registered on Midnight</StatusPill>
   ) : (
-    <Badge className="bg-amber-500 text-white">Waiting for Robin admin</Badge>
+    <StatusPill tone="wait">Waiting for Robin admin</StatusPill>
   );
+
+  const privacy = [
+    { icon: Fingerprint, title: "Hash only", text: "Just a fingerprint is recorded." },
+    { icon: EyeOff, title: "Hidden from Robin", text: "Employee details never leave your browser." },
+    { icon: ShieldCheck, title: "Selective proof", text: "The employee proves only what they choose." },
+  ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Private Letters (Midnight)</h1>
-        <p className="mt-1 text-slate-600">
-          The employee&apos;s details never go on the blockchain or to Robin. Only a fingerprint is
-          recorded. The employee receives a private credential file and proves what they choose to.
-        </p>
+      <PageHero
+        icon={Lock}
+        title="Private Letters (Midnight)"
+        subtitle="The employee's details never go on the blockchain or to Robin. Only a fingerprint is recorded. The employee receives a private credential file and proves what they choose to."
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {privacy.map(({ icon: Icon, title, text }, i) => (
+          <div
+            key={title}
+            className="db-card anim-rise flex items-start gap-3 rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md"
+            style={{ "--delay": `${80 + i * 80}ms` } as React.CSSProperties}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-robin-blue/10 text-robin-blue">
+              <Icon className="size-[18px]" aria-hidden />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-robin-navy">{title}</p>
+              <p className="text-xs text-slate-500">{text}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {error && (
-        <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">
-          {notice}
-        </p>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="ok">{notice}</Notice>}
 
       {/* 1. issuer key */}
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-lg">1. Company issuer key</CardTitle>
-            {statusBadge}
-          </div>
-          <CardDescription>
-            A secret key kept only in this browser. Robin only sees its hash. Back it up: if it is lost,
-            the company cannot issue or revoke letters.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <StepCard
+        n={1}
+        title="Company issuer key"
+        description="A secret key kept only in this browser. Robin only sees its hash. Back it up: if it is lost, the company cannot issue or revoke letters."
+        done={!!registered}
+        delay={200}
+      >
+        <div className="space-y-4">
+          <div>{statusBadge}</div>
           {!secret ? (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {isOwner && (
-                <Button onClick={handleCreateKey} disabled={busy}>
+                <Button onClick={handleCreateKey} disabled={busy} className="ai-cta px-6">
                   Create issuer key
                 </Button>
               )}
-              <div className="space-y-1.5">
+              <Field>
                 <Label htmlFor="importKey">Or import an existing backup file</Label>
                 <Input
                   id="importKey"
                   type="file"
                   accept="application/json"
+                  className={`${AI_FIELD} pt-2.5 file:mr-3 file:rounded-full file:bg-robin-blue/10 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-robin-navy`}
                   onChange={(e) => void handleImportKey(e.target.files?.[0])}
                 />
-              </div>
+              </Field>
             </div>
           ) : (
-            <div className="space-y-3">
-              <p className="break-all text-xs text-slate-600">
+            <div className="ai-pop-in space-y-4">
+              <p className="break-all rounded-2xl border border-robin-blue/15 bg-robin-blue/5 px-4 py-3 text-xs text-slate-600">
                 Issuer id: <span className="font-mono">{issuerId || "…"}</span>
               </p>
               {dbIssuer && !keyMatches && (
-                <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <Notice tone="warn">
                   The key in this browser is not the one submitted to Robin. Import the correct backup file.
-                </p>
+                </Notice>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={handleDownloadBackup}>
+                <Button variant="outline" onClick={handleDownloadBackup} className={AI_OUTLINE}>
                   Download backup
                 </Button>
                 {isOwner && (!dbIssuer || !keyMatches) && (
-                  <Button onClick={handleEnroll} disabled={busy || !issuerId}>
+                  <Button onClick={handleEnroll} disabled={busy || !issuerId} className="ai-cta px-6">
                     Submit to Robin for registration
                   </Button>
                 )}
@@ -386,85 +401,90 @@ export default function PrivateLettersPage() {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </StepCard>
 
       {/* 2. issue */}
       <form onSubmit={handleIssue}>
-        <Card className="border-slate-200 shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg">2. Issue a private letter</CardTitle>
-            <CardDescription>
-              {registered
-                ? "Fill in the details. They are hashed in your browser and never stored by Robin."
-                : "Available once your company is registered on Midnight."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <StepCard
+          n={2}
+          title="Issue a private letter"
+          description={
+            registered
+              ? "Fill in the details. They are hashed in your browser and never stored by Robin."
+              : "Available once your company is registered on Midnight."
+          }
+          delay={280}
+        >
+          <div className={`space-y-4 transition-opacity duration-500 ${registered ? "" : "opacity-60"}`}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <Field>
                 <Label htmlFor="pn">Employee name</Label>
-                <Input id="pn" value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} required disabled={!registered || busy} />
-              </div>
-              <div className="space-y-1.5">
+                <Input id="pn" className={AI_FIELD} value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} required disabled={!registered || busy} />
+              </Field>
+              <Field>
                 <Label htmlFor="pnic">NIC</Label>
-                <Input id="pnic" value={nic} onChange={(e) => setNic(e.target.value)} required disabled={!registered || busy} />
-              </div>
-              <div className="space-y-1.5">
+                <Input id="pnic" className={AI_FIELD} value={nic} onChange={(e) => setNic(e.target.value)} required disabled={!registered || busy} />
+              </Field>
+              <Field>
                 <Label htmlFor="ppos">Position</Label>
-                <Input id="ppos" value={position} onChange={(e) => setPosition(e.target.value)} required disabled={!registered || busy} />
-              </div>
-              <div className="space-y-1.5">
+                <Input id="ppos" className={AI_FIELD} value={position} onChange={(e) => setPosition(e.target.value)} required disabled={!registered || busy} />
+              </Field>
+              <Field>
                 <Label htmlFor="pnote">Internal reference (optional, no personal data)</Label>
-                <Input id="pnote" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} disabled={!registered || busy} />
-              </div>
-              <div className="space-y-1.5">
+                <Input id="pnote" className={AI_FIELD} value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} disabled={!registered || busy} />
+              </Field>
+              <Field>
                 <Label htmlFor="pstart">Start date</Label>
-                <Input id="pstart" type="date" max={todayString()} value={startDate} onChange={(e) => setStartDate(e.target.value)} required disabled={!registered || busy} />
-              </div>
-              <div className="space-y-1.5">
+                <Input id="pstart" className={AI_FIELD} type="date" max={todayString()} value={startDate} onChange={(e) => setStartDate(e.target.value)} required disabled={!registered || busy} />
+              </Field>
+              <Field>
                 <Label htmlFor="pend">End date (leave empty for a current employee)</Label>
-                <Input id="pend" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={!registered || busy} />
-              </div>
+                <Input id="pend" className={AI_FIELD} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={!registered || busy} />
+              </Field>
             </div>
-            <Button type="submit" disabled={!registered || busy} className="w-full">
-              {busy ? "Working… approve in your wallet" : "Issue private letter"}
+            <Button type="submit" disabled={!registered || busy} className={`ai-cta w-full ${busy ? "ai-cta--busy" : ""}`}>
+              {busy ? <Thinking text="Working, approve in your wallet" /> : "Issue private letter"}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </StepCard>
       </form>
 
       {/* 3. list */}
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">3. Issued private letters</CardTitle>
-          <CardDescription>Only the public fingerprint and dates are listed.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {letters.length === 0 && <p className="text-sm text-slate-500">No private letters yet.</p>}
-          {letters.map((l) => (
-            <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
+      <StepCard n={3} title="Issued private letters" description="Only the public fingerprint and dates are listed." delay={360}>
+        <div className="space-y-2">
+          {letters.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-robin-navy/15 px-4 py-8 text-center text-sm text-slate-500">
+              No private letters yet.
+            </p>
+          )}
+          {letters.map((l, idx) => (
+            <div
+              key={l.id}
+              className="vf-row flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-robin-navy/10 bg-white/70 px-4 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-robin-blue/40 hover:bg-white hover:shadow-[0_10px_26px_rgba(15,61,138,0.10)]"
+              style={{ "--i": Math.min(idx, 12) } as React.CSSProperties}
+            >
               <div className="min-w-0 text-sm">
                 <p className="font-medium text-slate-900">
                   {l.note || "Letter"}{" "}
-                  <span className="font-mono text-xs text-slate-500">{l.commitment.slice(0, 12)}…</span>
+                  <span className="rounded-full bg-robin-navy/5 px-2 py-0.5 font-mono text-xs text-slate-500">{l.commitment.slice(0, 12)}…</span>
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500">
                   Issued {new Date(l.issued_at).toLocaleDateString()}
                   {l.revoked && l.revoked_at ? ` · revoked ${new Date(l.revoked_at).toLocaleDateString()}` : ""}
                 </p>
               </div>
               {l.revoked ? (
-                <Badge className="bg-red-600 text-white">Revoked</Badge>
+                <StatusPill tone="bad">Revoked</StatusPill>
               ) : (
-                <Button size="sm" variant="outline" disabled={busy || !secret || !keyMatches} onClick={() => void handleRevoke(l)}>
+                <Button size="sm" variant="outline" className="h-8 rounded-full border-red-200 px-4 text-red-700 hover:bg-red-50" disabled={busy || !secret || !keyMatches} onClick={() => void handleRevoke(l)}>
                   Revoke
                 </Button>
               )}
             </div>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </StepCard>
     </div>
   );
 }

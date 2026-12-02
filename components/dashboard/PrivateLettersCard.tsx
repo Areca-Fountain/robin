@@ -193,7 +193,7 @@ export function PrivateLettersPromo({ variant }: { variant: "issue" | "settings"
         : "Issue a private letter";
 
   return (
-    <Card className="border-indigo-200 bg-indigo-50/50 shadow-sm">
+    <Card className="db-card anim-rise rounded-3xl border border-robin-blue/25 bg-linear-to-br from-white/90 to-robin-blue/10 py-2 shadow-[0_8px_30px_rgba(15,61,138,0.08)] ring-0 backdrop-blur-md [--card-spacing:--spacing(5)]">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-lg">{title}</CardTitle>
@@ -205,7 +205,9 @@ export function PrivateLettersPromo({ variant }: { variant: "issue" | "settings"
       </CardHeader>
       <CardContent>
         <Link href="/dashboard/private">
-          <Button variant="outline">{button}</Button>
+          <Button variant="outline" className="h-10 rounded-full border-robin-navy/20 px-5 text-robin-navy hover:bg-robin-blue/10">
+            {button}
+          </Button>
         </Link>
       </CardContent>
     </Card>

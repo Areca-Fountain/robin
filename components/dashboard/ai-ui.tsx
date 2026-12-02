@@ -4,7 +4,7 @@
 // Logic stays in app/dashboard/ai/page.tsx; the motion lives in `.ai-*` / `.vf-*` in globals.css.
 
 import type { ReactNode } from "react";
-import { Check, FileText, Layers, Sparkles } from "lucide-react";
+import { Check, FileText, Layers, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Same glass card as the dashboard, without hover lift. Pass to <Card className=...>. */
@@ -13,6 +13,93 @@ export const AI_CARD = "ai-card anim-rise";
 export const AI_FIELD = "ai-field";
 
 // ---------------------------------------------------------------------------
+
+/** Page title with the animated Robin orb. `actions` sits on the right (mode switch, buttons...). */
+export function PageHero({
+  icon: Icon = Sparkles,
+  title,
+  subtitle,
+  actions,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="anim-rise flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex items-center gap-4">
+        <div className="ai-orb" aria-hidden>
+          <span className="ai-orb__ring" />
+          <span className="ai-orb__core">
+            <Icon className="size-6" />
+          </span>
+          <span className="ai-spark" style={{ top: "-4px", right: "4px", "--d": "0s", "--fx": "6px", "--fy": "-8px" } as React.CSSProperties} />
+          <span className="ai-spark" style={{ bottom: "2px", left: "-8px", "--d": "1.1s", "--fx": "-6px", "--fy": "-6px" } as React.CSSProperties} />
+          <span className="ai-spark" style={{ bottom: "-6px", right: "-2px", "--d": "2s", "--fx": "5px", "--fy": "6px" } as React.CSSProperties} />
+        </div>
+        <div className="min-w-0">
+          <h1 className="ai-gradient-text text-3xl font-bold tracking-tight">{title}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">{subtitle}</p>
+        </div>
+      </div>
+      {actions}
+    </div>
+  );
+}
+
+/** Two-option switch with a sliding pill. */
+export function ModeSwitch({
+  mode,
+  onMode,
+  busy,
+  singleLabel = "Single Letter",
+  bulkLabel,
+}: {
+  mode: "single" | "bulk";
+  onMode: (m: "single" | "bulk") => void;
+  busy: boolean;
+  singleLabel?: string;
+  bulkLabel: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Letter mode"
+      className="relative grid w-full grid-cols-2 rounded-full border border-white/80 bg-white/85 p-1 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md sm:w-auto"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-linear-to-r from-robin-navy to-robin-blue shadow-[0_8px_20px_rgba(0,136,235,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.3,0.64,1)]",
+          mode === "bulk" && "translate-x-full",
+        )}
+      />
+      {(
+        [
+          { key: "single", label: singleLabel, icon: FileText },
+          { key: "bulk", label: bulkLabel, icon: Layers },
+        ] as const
+      ).map(({ key, label, icon: Icon }) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={mode === key}
+          disabled={busy}
+          onClick={() => onMode(key)}
+          className={cn(
+            "relative z-10 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors duration-300 disabled:opacity-60",
+            mode === key ? "text-white" : "text-robin-navy hover:text-robin-blue",
+          )}
+        >
+          <Icon className="size-4" aria-hidden />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function AiHero({
   mode,
@@ -26,60 +113,39 @@ export function AiHero({
   isPremium: boolean;
 }) {
   return (
-    <div className="anim-rise flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex items-center gap-4">
-        <div className="ai-orb" aria-hidden>
-          <span className="ai-orb__ring" />
-          <span className="ai-orb__core">
-            <Sparkles className="size-6" />
-          </span>
-          <span className="ai-spark" style={{ top: "-4px", right: "4px", "--d": "0s", "--fx": "6px", "--fy": "-8px" } as React.CSSProperties} />
-          <span className="ai-spark" style={{ bottom: "2px", left: "-8px", "--d": "1.1s", "--fx": "-6px", "--fy": "-6px" } as React.CSSProperties} />
-          <span className="ai-spark" style={{ bottom: "-6px", right: "-2px", "--d": "2s", "--fx": "5px", "--fy": "6px" } as React.CSSProperties} />
-        </div>
-        <div>
-          <h1 className="ai-gradient-text text-3xl font-bold tracking-tight">Generate with Robin AI</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Issue service letters with a short AI-written sentence, single or in bulk.
-          </p>
-        </div>
-      </div>
+    <PageHero
+      title="Generate with Robin AI"
+      subtitle="Issue service letters with a short AI-written sentence, single or in bulk."
+      actions={<ModeSwitch mode={mode} onMode={onMode} busy={busy} bulkLabel={isPremium ? "Bulk Generate" : "Bulk (Premium)"} />}
+    />
+  );
+}
 
-      <div
-        role="tablist"
-        aria-label="Letter mode"
-        className="relative grid w-full grid-cols-2 rounded-full border border-white/80 bg-white/85 p-1 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md sm:w-auto"
-      >
-        <span
-          aria-hidden
-          className={cn(
-            "absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-linear-to-r from-robin-navy to-robin-blue shadow-[0_8px_20px_rgba(0,136,235,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.3,0.64,1)]",
-            mode === "bulk" && "translate-x-full",
-          )}
-        />
-        {(
-          [
-            { key: "single", label: "Single Letter", icon: FileText },
-            { key: "bulk", label: isPremium ? "Bulk Generate" : "Bulk (Premium)", icon: Layers },
-          ] as const
-        ).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={mode === key}
-            disabled={busy}
-            onClick={() => onMode(key)}
-            className={cn(
-              "relative z-10 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors duration-300 disabled:opacity-60",
-              mode === key ? "text-white" : "text-robin-navy hover:text-robin-blue",
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-          </button>
-        ))}
-      </div>
+/** Rounded outline button classes for <Button variant="outline">. */
+export const AI_OUTLINE = "h-10 rounded-full border-robin-navy/20 px-5 text-robin-navy hover:bg-robin-blue/10";
+
+/** Small status pill with a dot. */
+export function StatusPill({ tone, children }: { tone: "ok" | "wait" | "off" | "bad"; children: ReactNode }) {
+  const t = {
+    ok: "bg-emerald-100 text-emerald-800 [--dot:#10b981]",
+    wait: "bg-amber-100 text-amber-800 [--dot:#f59e0b]",
+    off: "bg-slate-100 text-slate-600 [--dot:#94a3b8]",
+    bad: "bg-red-100 text-red-700 [--dot:#ef4444]",
+  }[tone];
+  return (
+    <span className={cn("inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold", t)}>
+      <span className={cn("size-2 rounded-full bg-(--dot)", tone !== "off" && "vf-halo")} aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+/** Quota meter used on the Issue page banner. */
+export function QuotaBar({ used, limit }: { used: number; limit: number }) {
+  const pct = Math.min(100, (used / limit) * 100);
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-robin-navy/10">
+      <div className="db-bar h-full rounded-full bg-linear-to-r from-robin-navy to-robin-blue" style={{ width: `${pct}%`, "--d": "400ms" } as React.CSSProperties} />
     </div>
   );
 }
