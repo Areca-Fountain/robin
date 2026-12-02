@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { fetchAccount } from "@/lib/client-auth";
 import { openPayHereCheckout, type PayHerePaymentObject } from "@/lib/payhere-client";
 import { uploadDocument, openDocument, type UploadPurpose } from "@/lib/documents-client";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ interface CompanyApplication {
 interface RegistrarProfile {
   user_id: string;
   email?: string;
+  username?: string | null;
   registrar_type: "Individual" | "Business";
   full_name: string;
   private_address: string;
@@ -65,6 +67,17 @@ export default function RegistrarDashboardPage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<SidebarSection>("manage-submissions");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Signed-out Auth Mode States (Sign In vs Register)
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [regFullName, setRegFullName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regUsername, setRegUsername] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regConfirmPassword, setRegConfirmPassword] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [applications, setApplications] = useState<CompanyApplication[]>([]);
   const [appsLoading, setAppsLoading] = useState(false);
@@ -99,6 +112,7 @@ export default function RegistrarDashboardPage() {
   // Registrar Profile, Verification & Subscription States
   const [profile, setProfile] = useState<RegistrarProfile>({
     user_id: "",
+    username: "",
     registrar_type: "Individual",
     full_name: "",
     private_address: "",
@@ -112,6 +126,7 @@ export default function RegistrarDashboardPage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Password Change & Delete Account States
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
@@ -154,6 +169,7 @@ export default function RegistrarDashboardPage() {
     const fallback: RegistrarProfile = {
       user_id: currentUser.id,
       email: currentUser.email || "",
+      username: (currentUser.user_metadata?.username as string) || "",
       registrar_type: "Individual",
       full_name: currentUser.user_metadata?.full_name || "",
       private_address: "",
@@ -246,6 +262,126 @@ export default function RegistrarDashboardPage() {
       subscription.unsubscribe();
     };
   }, [loadRegistrarApplications, loadRegistrarProfile]);
+
+  const handleUsernameLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setAuthSubmitting(true);
+
+    try {
+      const lookupRes = await fetch("/api/auth/login-username", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: loginUsername.trim(),
+          expectedRole: "registrar",
+        }),
+      });
+      const lookupData = await lookupRes.json().catch(() => ({}));
+      if (!lookupRes.ok) {
+        throw new Error(lookupData.error ?? "Invalid username or password.");
+      }
+
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: lookupData.email,
+        password: loginPassword,
+      });
+      if (signInError || !data.user) {
+        throw new Error("Invalid username or password.");
+      }
+
+      const account = await fetchAccount();
+      if (!account || account.role !== "registrar") {
+        await supabase.auth.signOut();
+        throw new Error(
+          account?.conflict ?? "This account is not registered as a valid Registrar."
+        );
+      }
+
+      setLoginUsername("");
+      setLoginPassword("");
+      setUser(data.user);
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not sign in.",
+      });
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleRegistrarRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    const cleanUsername = regUsername.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(cleanUsername)) {
+      setFeedback({
+        type: "error",
+        text: "Username must be 3-30 characters and contain only letters, numbers, dots, underscores, or hyphens.",
+      });
+      return;
+    }
+
+    if (regPassword.length < 6) {
+      setFeedback({
+        type: "error",
+        text: "Password must be at least 6 characters long.",
+      });
+      return;
+    }
+
+    if (regPassword !== regConfirmPassword) {
+      setFeedback({
+        type: "error",
+        text: "New password and confirm password do not match.",
+      });
+      return;
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const regRes = await fetch("/api/auth/register-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accountType: "registrar",
+          fullName: regFullName.trim(),
+          email: regEmail.trim().toLowerCase(),
+          username: cleanUsername,
+          password: regPassword,
+          confirmPassword: regConfirmPassword,
+        }),
+      });
+      const regData = await regRes.json().catch(() => ({}));
+      if (!regRes.ok) {
+        throw new Error(regData.error ?? "Failed to create registrar account.");
+      }
+
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: regEmail.trim().toLowerCase(),
+        password: regPassword,
+      });
+      if (signInError || !signInData.user) {
+        throw new Error("Account created, please sign in with your new username and password.");
+      }
+
+      setRegFullName("");
+      setRegEmail("");
+      setRegUsername("");
+      setRegPassword("");
+      setRegConfirmPassword("");
+      setUser(signInData.user);
+    } catch (err: unknown) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to register registrar account.",
+      });
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setFeedback(null);
@@ -522,6 +658,7 @@ export default function RegistrarDashboardPage() {
         {
           user_id: user.id,
           email: user.email || profile.email || "",
+          username: profile.username || null,
           registrar_type: profile.registrar_type,
           full_name: profile.full_name,
           private_address: profile.private_address,
@@ -563,16 +700,24 @@ export default function RegistrarDashboardPage() {
     setUpdatingPassword(true);
     setFeedback(null);
     try {
+      if (currentPassword && user?.email) {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+        if (verifyError) {
+          throw new Error("Current password is incorrect.");
+        }
+      }
+
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setFeedback({ type: "success", text: "Account password updated successfully." });
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Failed to update password. Note: Google OAuth-only accounts may need password recovery enabled.";
+      const msg = err instanceof Error ? err.message : "Failed to update password.";
       setFeedback({ type: "error", text: msg });
     } finally {
       setUpdatingPassword(false);
@@ -642,6 +787,7 @@ export default function RegistrarDashboardPage() {
         {
           user_id: user.id,
           email: user.email || profile.email || "",
+          username: profile.username || null,
           registrar_type: profile.registrar_type,
           full_name: profile.full_name,
           private_address: profile.private_address,
@@ -676,9 +822,6 @@ export default function RegistrarDashboardPage() {
     }
   };
 
-  // =========================================================================
-  // 5. MANAGE SUBSCRIPTION VIA PAYHERE POPUP SDK ($10/MONTH PREMIUM) & CANCEL
-  // =========================================================================
   const handleUpgradeViaPayHere = async () => {
     if (!user) return;
     setUpdatingPlan(true);
@@ -766,6 +909,7 @@ export default function RegistrarDashboardPage() {
         {
           user_id: user.id,
           email: user.email || profile.email || "",
+          username: profile.username || null,
           registrar_type: profile.registrar_type,
           full_name: profile.full_name,
           private_address: profile.private_address,
@@ -840,32 +984,197 @@ export default function RegistrarDashboardPage() {
   if (!user) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <Card className="w-full max-w-md shadow-lg">
+        <Card className="w-full max-w-md shadow-lg border-slate-200">
           <CardHeader className="text-center space-y-2">
             <Badge variant="secondary" className="mx-auto w-fit">
               Robin Registrar Portal
             </Badge>
             <CardTitle className="text-2xl font-bold text-slate-900">
-              Sign up / Sign in as Registrar
+              {authMode === "login" ? "Registrar Sign In" : "Register as a Registrar"}
             </CardTitle>
             <CardDescription>
-              Individuals with NIC or Businesses with BR can register as third-party company registrars using Google Login.
+              {authMode === "login"
+                ? "Sign in with your registrar username and password to manage company submissions."
+                : "Create a registrar account with your username and password to register companies on Robin."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("login");
+                  setFeedback(null);
+                }}
+                className={`rounded-md py-1.5 transition-colors ${
+                  authMode === "login"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("register");
+                  setFeedback(null);
+                }}
+                className={`rounded-md py-1.5 transition-colors ${
+                  authMode === "register"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Register
+              </button>
+            </div>
+
             {feedback && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded text-xs">
+              <div
+                className={`px-3 py-2.5 rounded-lg border text-xs ${
+                  feedback.type === "success"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-red-50 border-red-200 text-red-700"
+                }`}
+              >
                 {feedback.text}
               </div>
             )}
+
+            {authMode === "login" ? (
+              <form onSubmit={handleUsernameLogin} className="space-y-3.5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="regLoginUsername">Username</Label>
+                  <Input
+                    id="regLoginUsername"
+                    placeholder="Enter your registrar username"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    autoComplete="username"
+                    disabled={authSubmitting}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="regLoginPassword">Password</Label>
+                  <Input
+                    id="regLoginPassword"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    autoComplete="current-password"
+                    disabled={authSubmitting}
+                    required
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={authSubmitting}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+                >
+                  {authSubmitting ? "Signing in..." : "Sign In"}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleRegistrarRegister} className="space-y-3.5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="regFullName">Full Name / Business Name *</Label>
+                  <Input
+                    id="regFullName"
+                    placeholder="e.g. Nimal Perera"
+                    value={regFullName}
+                    onChange={(e) => setRegFullName(e.target.value)}
+                    disabled={authSubmitting}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="regEmail">Email Address *</Label>
+                  <Input
+                    id="regEmail"
+                    type="email"
+                    placeholder="registrar@example.com"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    autoComplete="email"
+                    disabled={authSubmitting}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="regUsername">Username *</Label>
+                  <Input
+                    id="regUsername"
+                    placeholder="e.g. nimal_registrar"
+                    value={regUsername}
+                    onChange={(e) => setRegUsername(e.target.value)}
+                    autoComplete="username"
+                    disabled={authSubmitting}
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="regPassword">New Password *</Label>
+                    <Input
+                      id="regPassword"
+                      type="password"
+                      placeholder="Min 6 characters"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      autoComplete="new-password"
+                      disabled={authSubmitting}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="regConfirmPassword">Confirm Password *</Label>
+                    <Input
+                      id="regConfirmPassword"
+                      type="password"
+                      placeholder="Re-enter password"
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      autoComplete="new-password"
+                      disabled={authSubmitting}
+                      required
+                    />
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={authSubmitting}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+                >
+                  {authSubmitting ? "Creating Account..." : "Register Registrar Account"}
+                </Button>
+              </form>
+            )}
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-slate-200" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-slate-400">Or</span>
+              </div>
+            </div>
+
             <Button
               type="button"
+              variant="outline"
               size="lg"
+              disabled={authSubmitting}
               onClick={handleGoogleSignIn}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+              className="w-full font-medium"
             >
               Continue with Google
             </Button>
+
             <div className="text-center">
               <Link href="/" className="text-xs text-slate-500 hover:text-slate-800">
                 ← Return to Robin Home
@@ -914,7 +1223,7 @@ export default function RegistrarDashboardPage() {
                 Robin <span className="text-indigo-400">Registrar</span>
               </Link>
               <p className="text-[11px] text-slate-400 mt-0.5 truncate max-w-[180px]">
-                {user.email}
+                {profile.username ? `@${profile.username}` : user.email}
               </p>
             </div>
             <button
@@ -1011,6 +1320,7 @@ export default function RegistrarDashboardPage() {
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               Welcome back, {profile.full_name || user.user_metadata?.full_name || "Registrar"}
+              {profile.username ? ` (@${profile.username})` : ""}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1089,7 +1399,7 @@ export default function RegistrarDashboardPage() {
                     <thead>
                       <tr className="border-b bg-slate-100/80 text-slate-600 text-xs uppercase">
                         <th className="py-3 px-4 font-semibold">Company &amp; BR</th>
-                        <th className="py-3 px-4 font-semibold">Company Login Gmail</th>
+                        <th className="py-3 px-4 font-semibold">Company Login Email</th>
                         <th className="py-3 px-4 font-semibold">Submitted</th>
                         <th className="py-3 px-4 font-semibold">Status</th>
                         <th className="py-3 px-4 font-semibold text-right">Actions</th>
@@ -1352,31 +1662,49 @@ export default function RegistrarDashboardPage() {
               <CardHeader>
                 <CardTitle className="text-lg">Change Password</CardTitle>
                 <CardDescription>
-                  Set or update a password for your registrar account ({user.email}).
+                  Update the password for your registrar account ({profile.username ? `@${profile.username} • ` : ""}{user.email}).
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="currPass">
+                      Current Password{" "}
+                      <span className="text-xs font-normal text-slate-400">
+                        (leave blank if setting a password for the first time)
+                      </span>
+                    </Label>
+                    <Input
+                      id="currPass"
+                      type="password"
+                      placeholder="Enter current password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      autoComplete="current-password"
+                    />
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="newPass">New Password</Label>
+                      <Label htmlFor="newPass">New Password *</Label>
                       <Input
                         id="newPass"
                         type="password"
                         placeholder="Min 6 characters"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
+                        autoComplete="new-password"
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="confPass">Confirm New Password</Label>
+                      <Label htmlFor="confPass">Confirm New Password *</Label>
                       <Input
                         id="confPass"
                         type="password"
                         placeholder="Re-enter password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
+                        autoComplete="new-password"
                         required
                       />
                     </div>
@@ -1539,7 +1867,7 @@ export default function RegistrarDashboardPage() {
           </Card>
         )}
 
-        {/* SECTION 5: MANAGE SUBSCRIPTION (PAYHERE POPUP SDK $10/MO & CANCEL) */}
+        {/* SECTION 5: MANAGE SUBSCRIPTION */}
         {activeSection === "manage-subscription" && (
           <div className="space-y-6">
             <Card>
@@ -1729,7 +2057,7 @@ export default function RegistrarDashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-xs text-slate-400 uppercase font-semibold">
-                  Company Login Gmail
+                  Company Login Email
                 </span>
                 <p className="font-medium text-slate-900">
                   {previewApp.company_email || previewApp.rep_email}

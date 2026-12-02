@@ -93,9 +93,9 @@ export default function RoleGate({
     );
   }
 
-  // Signed out
+  // Signed out: for registrar, let the page render its own Sign In / Register tabs
   if (!account) {
-    if (!signInTitle) return <>{children}</>;
+    if (!signInTitle || role === "registrar") return <>{children}</>;
     return (
       <Screen>
         <Card className="w-full max-w-md shadow-lg border-slate-200">
@@ -129,10 +129,10 @@ export default function RoleGate({
   const message = account.conflict
     ? account.conflict
     : role === "admin"
-      ? "This Google account is not on the Robin admin list."
+      ? "This account is not on the Robin admin list."
       : account.role === "none"
-        ? `This Google account isn't registered as a ${ROLE_LABEL[role]}.`
-        : `This Google account is a ${ROLE_LABEL[account.role]} account, so it can't use the ${PORTAL_NAME[role]}.`;
+        ? `This account isn't registered as a ${ROLE_LABEL[role]}.`
+        : `This account is a ${ROLE_LABEL[account.role]} account, so it can't use the ${PORTAL_NAME[role]}.`;
 
   return (
     <Screen>

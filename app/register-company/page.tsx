@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
 import { uploadDocument, type UploadPurpose } from "@/lib/documents-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +29,7 @@ interface LaceProvider {
 
 interface SubmittedApplication {
   id: string;
+  username?: string;
   rep_name: string;
   rep_email: string;
   rep_role: string;
@@ -48,22 +48,26 @@ export default function RegisterCompanyPage() {
   const [repName, setRepName] = useState("");
   const [repRole, setRepRole] = useState("");
 
-  // 2. Documents (BR / ROC & Authorization/KYC)
+  // 2. Account Credentials (Username & Password)
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // 3. Documents (BR / ROC & Authorization/KYC)
   const [brFile, setBrFile] = useState<File | null>(null);
   const [repLetterFile, setRepLetterFile] = useState<File | null>(null);
 
-  // 3. Lace Wallet Connect State (No Sign-in / No Message Signing Required)
+  // 4. Lace Wallet Connect State
   const [connected, setConnected] = useState(false);
   const [connectingWallet, setConnectingWallet] = useState(false);
   const [walletAddress, setWalletAddress] = useState("");
 
-  // 4. Submission & Status States
+  // 5. Submission & Status States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applicationStatus, setApplicationStatus] = useState<"Draft" | "Pending">("Draft");
   const [submittedData, setSubmittedData] = useState<SubmittedApplication | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Connect Lace Wallet via CIP-30 (Connection Only — No Sign-in Needed)
   const handleConnectWallet = async () => {
     setErrorMsg("");
     setConnectingWallet(true);
@@ -101,15 +105,30 @@ export default function RegisterCompanyPage() {
     }
   };
 
-  // Upload a document through our server (the storage bucket is private).
-  // Returns the storage path to save in the database.
   const uploadFileToSupabase = async (file: File, folder: string) =>
     uploadDocument(file, folder as UploadPurpose);
 
-  // Submit Application (Works without signing in — only Lace wallet connection is needed)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+
+    const cleanUsername = username.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(cleanUsername)) {
+      setErrorMsg(
+        "Username must be 3-30 characters and contain only letters, numbers, dots, underscores, or hyphens."
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMsg("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMsg("New password and confirm password do not match.");
+      return;
+    }
 
     if (!brFile) {
       setErrorMsg("Please upload your Company BR / ROC certificate.");
@@ -124,7 +143,6 @@ export default function RegisterCompanyPage() {
     setIsSubmitting(true);
 
     try {
-      // One account, one role: registrar and admin emails can't become company logins
       const emailRes = await fetch("/api/auth/check-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -141,35 +159,31 @@ export default function RegisterCompanyPage() {
         ? await uploadFileToSupabase(repLetterFile, "letters")
         : brDocUrl;
 
-      const cleanEmail = companyEmail.trim().toLowerCase();
+      const regRes = await fetch("/api/auth/register-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accountType: "company",
+          companyName: companyName.trim(),
+          brNumber: brNumber.trim(),
+          email: companyEmail.trim().toLowerCase(),
+          repName: repName.trim(),
+          repRole: repRole.trim() || "Authorized Representative",
+          username: cleanUsername,
+          password,
+          confirmPassword,
+          brDocUrl,
+          repLetterUrl,
+          walletAddress,
+        }),
+      });
 
-      const { data, error } = await supabase
-        .from("company_applications")
-        .insert([
-          {
-            user_id: null,
-            registrar_user_id: null,
-            rep_name: repName.trim(),
-            rep_email: cleanEmail,
-            rep_role: repRole.trim() || "Authorized Representative",
-            rep_letter_url: repLetterUrl,
-            company_name: companyName.trim(),
-            company_email: cleanEmail,
-            br_number: brNumber.trim(),
-            br_document_url: brDocUrl,
-            kyc_document_url: brDocUrl,
-            wallet_address: walletAddress,
-            signed_message: `Wallet connected registration for ${companyName.trim()}`,
-            wallet_signature: "lace_wallet_connected",
-            status: "Pending",
-          },
-        ])
-        .select()
-        .single();
+      const regData = await regRes.json().catch(() => ({}));
+      if (!regRes.ok) {
+        throw new Error(regData.error ?? "Failed to complete company registration.");
+      }
 
-      if (error) throw error;
-
-      setSubmittedData(data as SubmittedApplication);
+      setSubmittedData(regData.application as SubmittedApplication);
       setApplicationStatus("Pending");
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : "Unknown error occurred";
@@ -180,7 +194,6 @@ export default function RegisterCompanyPage() {
     }
   };
 
-  // Status View after submission
   if (applicationStatus === "Pending" && submittedData) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -198,7 +211,7 @@ export default function RegisterCompanyPage() {
               Company Account Created!
             </CardTitle>
             <CardDescription>
-              Your company registration is currently <strong>Pending</strong> verification by Robin&apos;s Admin team.
+              Your company registration is currently <strong>Pending</strong> verification by Robin&apos;s Admin team. You can log in anytime using your username and password.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
@@ -212,7 +225,13 @@ export default function RegisterCompanyPage() {
                 <span className="font-medium text-slate-900">{submittedData.br_number}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Company Login Gmail:</span>
+                <span className="text-slate-500">Login Username:</span>
+                <span className="font-mono font-semibold text-indigo-700">
+                  {submittedData.username || username}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Company Official Email:</span>
                 <span className="font-medium text-slate-900">
                   {submittedData.company_email || submittedData.rep_email}
                 </span>
@@ -244,13 +263,15 @@ export default function RegisterCompanyPage() {
                 onClick={() => {
                   setApplicationStatus("Draft");
                   setSubmittedData(null);
+                  setPassword("");
+                  setConfirmPassword("");
                 }}
               >
                 Register Another Company
               </Button>
-              <Link href="/" className="flex-1">
+              <Link href="/login" className="flex-1">
                 <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
-                  Back to Home
+                  Go to Company Login
                 </Button>
               </Link>
             </div>
@@ -275,7 +296,7 @@ export default function RegisterCompanyPage() {
               Register as a Company
             </h1>
             <p className="text-slate-500 mt-1">
-              Enter your basic business details, upload your BR/ROC document, and connect your Cardano Lace wallet. No sign-in required.
+              Enter your business details, set up your login username and password, upload your BR/ROC document, and connect your Cardano Lace wallet.
             </p>
           </div>
           <Badge variant="secondary" className="text-xs px-3 py-1">
@@ -295,7 +316,7 @@ export default function RegisterCompanyPage() {
             <CardHeader>
               <CardTitle className="text-lg">1. Basic Business Details</CardTitle>
               <CardDescription>
-                Enter your company name, BR/ROC number, and official Gmail address (used later to access your Company Dashboard).
+                Enter your company name, BR/ROC number, and official email address.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -323,7 +344,7 @@ export default function RegisterCompanyPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="companyEmail">Company Official Email (Gmail Preferred) *</Label>
+                <Label htmlFor="companyEmail">Company Official Email *</Label>
                 <Input
                   id="companyEmail"
                   type="email"
@@ -359,10 +380,63 @@ export default function RegisterCompanyPage() {
             </CardContent>
           </Card>
 
-          {/* Step 2: Submit BR / ROC */}
+          {/* Step 2: Account Login Credentials */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">2. Submit BR / ROC Document</CardTitle>
+              <CardTitle className="text-lg">2. Account Login Credentials</CardTitle>
+              <CardDescription>
+                Create a unique username and password to sign in to your Company Dashboard.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="username">Username *</Label>
+                <Input
+                  id="username"
+                  placeholder="e.g. areca_fountain"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  required
+                />
+                <p className="text-xs text-slate-500">
+                  3-30 characters. Use letters, numbers, dots, underscores, or hyphens.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="password">New Password *</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Min 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Confirm Password *</Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="Re-enter password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Step 3: Submit BR / ROC */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">3. Submit BR / ROC Document</CardTitle>
               <CardDescription>
                 Upload your Business Registration (BR / ROC) certificate. Verification status will remain Pending until verified by Robin&apos;s team.
               </CardDescription>
@@ -392,12 +466,12 @@ export default function RegisterCompanyPage() {
             </CardContent>
           </Card>
 
-          {/* Step 3: Connect Lace Wallet (No Sign-in Required) */}
+          {/* Step 4: Connect Lace Wallet */}
           <Card className="border-slate-300">
             <CardHeader>
-              <CardTitle className="text-lg">3. Connect Cardano Lace Wallet</CardTitle>
+              <CardTitle className="text-lg">4. Connect Cardano Lace Wallet</CardTitle>
               <CardDescription>
-                Connect your Lace wallet to link your company&apos;s on-chain Cardano address. No message signing or login is required.
+                Connect your Lace wallet to link your company&apos;s on-chain Cardano address.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
