@@ -3,6 +3,7 @@ import TrustHero from "@/components/home/trust/TrustHero";
 import HowItWorks from "@/components/home/how-it-works/HowItWorks";
 import Solutions from "@/components/home/solutions/Solutions";
 import Platform from "@/components/home/platform/Platform";
+import AboutTeam from "@/components/about/AboutTeam";
 
 export default function HomePage() {
   return (
@@ -12,6 +13,7 @@ export default function HomePage() {
       <HowItWorks />
       <Solutions />
       <Platform />
+      <AboutTeam />
     </main>
   );
 }
