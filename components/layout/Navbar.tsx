@@ -28,7 +28,7 @@ const REGISTER_OPTIONS = [
 ];
 const LOGIN_OPTIONS = [
   { href: "/login", label: "Company Login", hint: "Sign in with username & password" },
-  { href: "/login", label: "Team Login", hint: "Sign in with your assigned team account" },
+  { href: "/team-login", label: "Team Login", hint: "Continue with your assigned Google account" },
   { href: "/registrar", label: "Registrar Login", hint: "Sign in with registrar username & password" },
 ];
 

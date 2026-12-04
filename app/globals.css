@@ -1769,3 +1769,145 @@ input:focus-visible + .ai-switch { box-shadow: 0 0 0 4px rgba(0, 136, 235, 0.25)
   .rg-step:hover, .rg-drop[data-over="true"], .rg-drop:hover .rg-drop__icon,
   .rg-drop[data-over="true"] .rg-drop__icon, .ai-card:hover .rg-wallet { translate: none; transform: none; }
 }
+
+/* ================================================================== */
+/* Company login (app/login/page.tsx, components/auth/LoginShowcase)   */
+/* Reuses .ai-card / .ai-field / .ai-cta from the company dashboard    */
+/* ================================================================== */
+
+.cl-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(circle at 85% 8%, rgba(56, 189, 248, 0.42), transparent 46%),
+    radial-gradient(circle at 5% 100%, rgba(0, 136, 235, 0.55), transparent 55%),
+    linear-gradient(155deg, #0f3d8a 0%, #0a2a63 55%, #061a40 100%);
+}
+.cl-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(200deg, #000, transparent 75%);
+  mask-image: linear-gradient(200deg, #000, transparent 75%);
+}
+
+/* the letter floats, writes itself, gets scanned, signed, then sealed */
+@keyframes cl-float {
+  0%, 100% { translate: 0 0; rotate: -2deg; }
+  50%      { translate: 0 -9px; rotate: -0.5deg; }
+}
+.cl-float { animation: cl-float 7s ease-in-out infinite; }
+.cl-sheet {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: #fff;
+  padding: 1.4rem;
+  box-shadow: 0 30px 60px -18px rgba(2, 12, 35, 0.65);
+}
+@keyframes cl-write { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.cl-line {
+  display: block;
+  border-radius: 9999px;
+  background-color: rgba(15, 61, 138, 0.14);
+  transform-origin: left;
+  animation: cl-write 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.45s + var(--i, 0) * 0.11s) both;
+}
+@keyframes cl-sign { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.cl-sign {
+  stroke-dasharray: 1;
+  animation: cl-sign 1s cubic-bezier(0.65, 0, 0.35, 1) 1.45s both;
+}
+@keyframes cl-scan {
+  0%   { top: -22%; opacity: 0; }
+  8%   { opacity: 1; }
+  38%  { opacity: 1; }
+  46%, 100% { top: 100%; opacity: 0; }
+}
+.cl-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -22%;
+  height: 22%;
+  opacity: 0;
+  background: linear-gradient(to bottom, transparent, rgba(56, 189, 248, 0.22));
+  border-bottom: 2px solid #38bdf8;
+  animation: cl-scan 6s ease-in-out 2.8s infinite;
+  pointer-events: none;
+}
+@keyframes cl-stamp {
+  from { opacity: 0; transform: scale(2.1) rotate(18deg); }
+  to   { opacity: 1; transform: scale(1) rotate(-9deg); }
+}
+.cl-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 9999px;
+  color: #047857;
+  background: #ecfdf5;
+  border: 2px solid #10b981;
+  box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.14);
+  animation: cl-stamp 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 2.35s both;
+}
+@keyframes cl-bird-in {
+  from { opacity: 0; translate: 40px -30px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+@keyframes cl-bird-bob { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg) translateY(-4px); } }
+.cl-bird {
+  position: absolute;
+  top: -2.4rem;
+  right: -2rem;
+  width: 5.25rem;
+  height: auto;
+  filter: drop-shadow(0 10px 18px rgba(2, 12, 35, 0.4));
+  animation:
+    cl-bird-in 0.9s cubic-bezier(0.34, 1.3, 0.64, 1) 0.5s both,
+    cl-bird-bob 3.8s ease-in-out 1.4s infinite;
+}
+
+/* icon at the end of an input, lights up on focus */
+.cl-input__icon {
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1rem;
+  height: 1rem;
+  color: rgba(15, 61, 138, 0.45);
+  pointer-events: none;
+  transition: color 0.25s ease, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cl-input:focus-within .cl-input__icon { color: #0088eb; scale: 1.18; }
+
+@keyframes cl-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -8px 0; }
+  40% { translate: 7px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 2px 0; }
+}
+.cl-shake { animation: cl-shake 0.45s ease-in-out; }
+
+@keyframes cl-drift { to { translate: -3rem 2.5rem; scale: 1.12; } }
+.cl-blob { animation: cl-drift 12s ease-in-out infinite alternate; }
+.cl-blob--b { animation-direction: alternate-reverse; animation-duration: 15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-float, .cl-line, .cl-sign, .cl-scan, .cl-seal, .cl-bird, .cl-shake, .cl-blob { animation: none; }
+  .cl-float { rotate: -2deg; }
+  .cl-seal { transform: rotate(-9deg); }
+  .cl-input__icon { transition: none; }
+}

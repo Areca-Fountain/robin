@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { fetchAccount } from "@/lib/client-auth";
+import { ArrowLeft, ArrowBigUpDash, Check, Loader2, LogIn, Mail, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import LoginShowcase from "@/components/auth/LoginShowcase";
+import "@/components/auth/login.css";
+import { AI_FIELD, AI_OUTLINE, Field, Notice } from "@/components/dashboard/ai-ui";
+import { PasswordField } from "@/components/dashboard/settings-ui";
+import { cn } from "@/lib/utils";
+
+const rise = (ms: number) => ({ "--delay": `${ms}ms` }) as React.CSSProperties;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,6 +24,12 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
+  /** A session exists that can't open any portal, so offer to sign out of it */
+  const [stuck, setStuck] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  /** Counts failed tries so the error shakes again even when the text is the same */
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -32,6 +39,7 @@ export default function LoginPage() {
         if (account.role !== "none") {
           router.replace(account.home);
         } else {
+          setStuck(true);
           setError(
             account.conflict ??
               "This account isn't linked to any company. Sign in with your registered company username and password, or register your company first."
@@ -49,6 +57,7 @@ export default function LoginPage() {
   async function handleUsernameLogin(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setStuck(false);
     setBusy(true);
 
     try {
@@ -78,11 +87,12 @@ export default function LoginPage() {
         );
       }
 
+      setSignedIn(true);
       router.replace(account.home);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
-    } finally {
+      setAttempt((n) => n + 1);
       setBusy(false);
     }
   }
@@ -96,105 +106,178 @@ export default function LoginPage() {
     });
     if (signInError) {
       setError(signInError.message);
+      setAttempt((n) => n + 1);
       setGoogleBusy(false);
     }
   }
 
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    setStuck(false);
+    setError("");
+  }
+
+  function trackCapsLock(e: KeyboardEvent) {
+    setCapsLock(e.getModifierState?.("CapsLock") ?? false);
+  }
+
+  const locked = busy || googleBusy;
+
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <Card className="w-full max-w-md shadow-lg border-slate-200">
-        <CardHeader className="text-center space-y-2">
-          <CardTitle className="text-2xl font-bold text-slate-900">Company Login</CardTitle>
-          <CardDescription>
-            Sign in with your registered company username and password, or continue with your registered Google account.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <form onSubmit={handleUsernameLogin} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="loginUsername">Username</Label>
-              <Input
-                id="loginUsername"
-                placeholder="Enter your company username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoComplete="username"
-                disabled={busy || googleBusy}
-                required
-              />
-            </div>
+    // overflow-clip (not hidden), so focus can't scroll the blurred blobs into view
+    <div className="relative isolate flex flex-1 flex-col overflow-clip bg-linear-to-br from-[#f5f9ff] via-[#eaf2fc] to-[#dce9fa] text-slate-900">
+      <div aria-hidden className="cl-blob pointer-events-none absolute -right-40 -top-40 -z-10 size-[34rem] rounded-full bg-sky-300/30 blur-3xl" />
+      <div aria-hidden className="cl-blob cl-blob--b pointer-events-none absolute -bottom-48 -left-32 -z-10 size-[30rem] rounded-full bg-robin-blue/15 blur-3xl" />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="loginPassword">Password</Label>
-              <Input
-                id="loginPassword"
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                disabled={busy || googleBusy}
-                required
-              />
-            </div>
+      <main className="mx-auto flex min-h-[calc(100svh-6rem)] w-full max-w-5xl flex-col justify-center px-4 py-8 sm:px-6">
+        <Link
+          href="/"
+          className="group mb-4 inline-flex items-center gap-1.5 self-start rounded-full text-sm font-medium text-robin-navy transition-colors hover:text-robin-blue focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-robin-blue"
+        >
+          <ArrowLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
+          Back to Robin home
+        </Link>
 
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full bg-indigo-600 hover:bg-indigo-700"
-              disabled={busy || googleBusy}
-            >
-              {busy ? "Signing in..." : "Sign in"}
-            </Button>
-          </form>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 text-slate-400">Or</span>
-            </div>
+        <div className="ai-card ai-pop-in grid overflow-hidden p-2 lg:grid-cols-[1fr_1.05fr]">
+          <div className="order-2 grid lg:order-1">
+            <LoginShowcase />
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="w-full"
-            onClick={handleGoogle}
-            disabled={busy || googleBusy}
-          >
-            {googleBusy ? "Opening Google…" : "Continue with Google"}
-          </Button>
+          <section aria-labelledby="loginTitle" className="order-1 flex flex-col justify-center px-4 py-7 sm:px-10 lg:order-2 lg:py-10">
+            <div className="anim-rise" style={rise(100)}>
+              <h1 id="loginTitle" className="ai-gradient-text text-3xl font-bold tracking-tight">
+                Company login
+              </h1>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Use your registered company username and password.
+              </p>
+            </div>
 
-          {error && (
-            <p
-              className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
-              role="alert"
-            >
-              {error}
-            </p>
-          )}
+            <form onSubmit={handleUsernameLogin} className="mt-7">
+              <fieldset disabled={locked} className="min-w-0 space-y-4">
+                <div className="anim-rise" style={rise(180)}>
+                  <Field>
+                    <Label htmlFor="loginUsername">Username</Label>
+                    <div className="cl-input relative">
+                      <Input
+                        id="loginUsername"
+                        className={cn(AI_FIELD, "pr-12")}
+                        placeholder="Enter your company username"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        required
+                      />
+                      <UserRound className="cl-input__icon" aria-hidden />
+                    </div>
+                  </Field>
+                </div>
 
-          {error && (
-            <button
-              type="button"
-              className="w-full text-center text-xs text-slate-500 hover:text-slate-800"
-              onClick={() => void supabase.auth.signOut().then(() => setError(""))}
-            >
-              Sign out and try another account
-            </button>
-          )}
+                <div className="anim-rise" style={rise(260)} onKeyDown={trackCapsLock} onKeyUp={trackCapsLock}>
+                  <PasswordField
+                    id="loginPassword"
+                    label="Password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="current-password"
+                    required
+                  />
+                  {capsLock && (
+                    <p className="vf-fade mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700" role="status">
+                      <ArrowBigUpDash className="size-4" aria-hidden />
+                      Caps Lock is on
+                    </p>
+                  )}
+                </div>
 
-          <p className="text-center text-sm text-slate-600">
-            New company?{" "}
-            <Link href="/register-company" className="text-indigo-700 hover:underline font-medium">
-              Register here
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
+                <div className="anim-rise pt-1" style={rise(340)}>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className={cn(
+                      "ai-cta w-full gap-2",
+                      busy && !signedIn && "ai-cta--busy",
+                      signedIn && "ai-cta--go !opacity-100 !filter-none",
+                    )}
+                  >
+                    {signedIn ? (
+                      <>
+                        <Check key="ok" className="vf-check-pop size-4" strokeWidth={3} aria-hidden />
+                        Signed in. Opening dashboard…
+                      </>
+                    ) : busy ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" aria-hidden />
+                        Signing in…
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="size-4" aria-hidden />
+                        Sign in
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </fieldset>
+            </form>
+
+            {error && (
+              <div key={attempt} className="cl-shake mt-4 space-y-2">
+                <Notice tone="error">{error}</Notice>
+                {stuck && (
+                  <button
+                    type="button"
+                    className="w-full rounded-full text-center text-xs font-medium text-robin-navy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-robin-blue"
+                    onClick={() => void handleSignOut()}
+                  >
+                    Sign out and try another account
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="anim-rise" style={rise(420)}>
+              <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+                <span className="h-px flex-1 bg-robin-navy/10" />
+                or
+                <span className="h-px flex-1 bg-robin-navy/10" />
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className={cn(AI_OUTLINE, "h-11 w-full gap-2 bg-white transition-all duration-300 hover:-translate-y-0.5")}
+                onClick={handleGoogle}
+                disabled={locked}
+              >
+                {googleBusy ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <Mail className="size-4 text-robin-blue" aria-hidden />
+                )}
+                {googleBusy ? "Opening Google…" : "Continue with Google"}
+              </Button>
+              <p className="mt-2 text-center text-xs text-slate-500">
+                Team member?{" "}
+                <Link href="/team-login" className="font-semibold text-robin-blue underline-offset-4 hover:underline">
+                  Use team login
+                </Link>
+              </p>
+
+              <p className="mt-6 rounded-2xl bg-robin-navy/5 px-4 py-3 text-center text-sm text-slate-600">
+                New company?{" "}
+                <Link href="/register-company" className="font-semibold text-robin-blue underline-offset-4 hover:underline">
+                  Register your company
+                </Link>
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
     </div>
   );
 }
