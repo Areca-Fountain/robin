@@ -124,7 +124,7 @@ export default function Platform() {
               compliance teams expect.
             </p>
             <Link
-              href="/about"
+              href="#platform-features"
               className="hiw-sub plat-btn mt-8 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-2xs"
             >
               Platform overview
@@ -167,7 +167,7 @@ export default function Platform() {
         </div>
 
         {/* feature grid */}
-        <ul className="mt-[clamp(3rem,6vw,5rem)] grid list-none grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul id="platform-features" className="mt-[clamp(3rem,6vw,5rem)] scroll-mt-28 grid list-none grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => {
             const Icon = f.icon;
             return (

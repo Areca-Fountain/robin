@@ -58,7 +58,7 @@ export default function Hero() {
           className="anim-rise mt-[clamp(1.75rem,6svh,4rem)] max-w-full"
           style={{ "--delay": "0.75s" } as React.CSSProperties}
         >
-          <GlowBadge href="#get-started">Experience the End of PDF Service Letters Era</GlowBadge>
+          <GlowBadge href="#get-started" autoScroll>Experience the End of PDF Service Letters Era</GlowBadge>
         </div>
 
         <div className="anim-rise mt-8 sm:mt-10" style={{ "--delay": "0.95s" } as React.CSSProperties}>

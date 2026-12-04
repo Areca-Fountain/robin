@@ -34,14 +34,14 @@ const AUDIENCES: Audience[] = [
     icon: SearchCheck,
     title: "For Verifiers",
     text: "Close employment checks with employer-sourced data, a signed report and a complete audit trail.",
-    href: "/verify-private",
+    href: "/verify",
   },
   {
     tone: "green",
     icon: UserRound,
     title: "For Professionals",
     text: "Carry a verified record of every role you have held. Share it on your terms and know every time it is checked.",
-    href: "/about",
+    href: "/verify-private",
   },
 ];
 
