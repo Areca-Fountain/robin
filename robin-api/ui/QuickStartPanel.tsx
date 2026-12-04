@@ -2,13 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Check } from "lucide-react";
+import { CodeBlock, StepCard } from "@/components/dashboard/ai-ui";
 
-function Code({ children }: { children: string }) {
-  return (
-    <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{children}</pre>
-  );
-}
+const linkClass = "font-medium text-robin-blue underline underline-offset-2 hover:text-robin-navy";
+
+const TIPS = [
+  "Each key may make 60 calls per minute. Answers include X-RateLimit-Remaining.",
+  "Issuing needs a verified company. Free plan: 5 letters. Premium: unlimited.",
+  "Keep the PDF Robin returns. Those exact bytes are what the blockchain proves.",
+  "Never put a key in website code that visitors can read. Call Robin from your server.",
+];
 
 export default function QuickStartPanel() {
   // Shows this site's real address in the examples (and a placeholder while the page loads)
@@ -20,97 +24,94 @@ export default function QuickStartPanel() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Quick start</h1>
-        <p className="mt-1 text-slate-600">
-          Connect your own software to Robin in four steps. The full reference is on the{" "}
-          <Link href="/developers" className="font-medium text-indigo-700 underline">
-            developer docs
-          </Link>{" "}
-          page, and an OpenAPI file for Postman is at{" "}
-          <a href="/api/v1/openapi.json" target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">
-            /api/v1/openapi.json
-          </a>
-          .
-        </p>
-      </div>
+      <p className="vf-fade text-sm text-slate-600">
+        The full reference is on the{" "}
+        <Link href="/developers" className={linkClass}>
+          developer docs
+        </Link>{" "}
+        page, and an OpenAPI file for Postman is at{" "}
+        <a href="/api/v1/openapi.json" target="_blank" rel="noreferrer" className={linkClass}>
+          /api/v1/openapi.json
+        </a>
+        .
+      </p>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">1. Create a key</CardTitle>
-          <CardDescription>
-            Open the <strong>API Keys</strong> tab, name a key (for example &quot;HR system&quot;) and copy it. It is shown
-            only once.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <StepCard
+        n={1}
+        title="Create a key"
+        description='Open the API Keys tab, name a key (for example "HR system") and copy it. It is shown only once.'
+        delay={60}
+      >
+        <p className="text-sm text-slate-600">Keys start with <code className="rounded bg-robin-blue/10 px-1.5 py-0.5 text-xs text-robin-navy">rbn_</code>.</p>
+      </StepCard>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">2. Test the key</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Code>{`curl ${origin}/api/v1/me \\
-  -H "Authorization: Bearer rbn_YOUR_KEY"`}</Code>
+      <StepCard n={2} title="Test the key" delay={120}>
+        <div className="space-y-3">
+          <CodeBlock title="Terminal">{`curl ${origin}/api/v1/me \\
+  -H "Authorization: Bearer rbn_YOUR_KEY"`}</CodeBlock>
           <p className="text-xs text-slate-500">
             You should see your company name. Or paste the key into the Playground tab and press Send.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </StepCard>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">3. Find your format id</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Code>{`curl ${origin}/api/v1/formats \\
-  -H "Authorization: Bearer rbn_YOUR_KEY"`}</Code>
+      <StepCard n={3} title="Find your format id" delay={180}>
+        <div className="space-y-3">
+          <CodeBlock title="Terminal">{`curl ${origin}/api/v1/formats \\
+  -H "Authorization: Bearer rbn_YOUR_KEY"`}</CodeBlock>
           <p className="text-xs text-slate-500">
             Formats are created in <strong>Manage Formats</strong>. Copy the <code>id</code> of one.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </StepCard>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">4. Issue a letter (three calls)</CardTitle>
-          <CardDescription>
-            Robin never holds your wallet key, so issuing has a step where your own server signs.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-slate-700">
-          <ol className="list-decimal space-y-1.5 pl-5">
-            <li>
-              <code>POST /api/v1/letters</code>: Robin makes the PDF and returns an unsigned transaction.
-            </li>
-            <li>Your server signs it with the company wallet and submits it to Cardano.</li>
-            <li>
-              <code>POST /api/v1/letters/&#123;id&#125;/confirm</code> with the transaction hash. Done: the letter is
-              verifiable.
-            </li>
+      <StepCard
+        n={4}
+        title="Issue a letter (three calls)"
+        description="Robin never holds your wallet key, so issuing has a step where your own server signs."
+        delay={240}
+      >
+        <div className="space-y-4 text-sm text-slate-700">
+          <ol className="space-y-2.5">
+            {[
+              <>
+                <code className="rounded bg-robin-blue/10 px-1.5 py-0.5 text-xs text-robin-navy">POST /api/v1/letters</code>: Robin makes the PDF and returns an unsigned transaction.
+              </>,
+              <>Your server signs it with the company wallet and submits it to Cardano.</>,
+              <>
+                <code className="rounded bg-robin-blue/10 px-1.5 py-0.5 text-xs text-robin-navy">POST /api/v1/letters/&#123;id&#125;/confirm</code> with the transaction hash. Done: the letter is verifiable.
+              </>,
+            ].map((item, i) => (
+              <li key={i} className="vf-row flex gap-3" style={{ "--i": i + 3 } as React.CSSProperties}>
+                <span className="ai-num size-6! text-xs!">{i + 1}</span>
+                <span className="pt-0.5">{item}</span>
+              </li>
+            ))}
           </ol>
           <p>
             The signing step is already written for you in <code>examples/robin-client.mjs</code> (Node.js). Run{" "}
             <code>examples/issue-and-revoke.mjs</code> to try the whole flow on Preprod.
           </p>
-          <Code>{`import { RobinClient } from "./robin-client.mjs";
+          <CodeBlock title="Node.js">{`import { RobinClient } from "./robin-client.mjs";
 const robin = new RobinClient({ url: "${origin}", key: process.env.ROBIN_KEY });
 const { letter, pdf } = await robin.issueLetter({ formatId, employeeName: "A. Silva",
-  position: "Engineer", startDate: "2024-01-15", stillEmployed: true }, wallet);`}</Code>
-        </CardContent>
-      </Card>
+  position: "Engineer", startDate: "2024-01-15", stillEmployed: true }, wallet);`}</CodeBlock>
+        </div>
+      </StepCard>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Good to know</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1.5 text-sm text-slate-700">
-          <p>Each key may make 60 calls per minute. Answers include X-RateLimit-Remaining.</p>
-          <p>Issuing needs a verified company. Free plan: 5 letters. Premium: unlimited.</p>
-          <p>Keep the PDF Robin returns. Those exact bytes are what the blockchain proves.</p>
-          <p>Never put a key in website code that visitors can read. Call Robin from your server.</p>
-        </CardContent>
-      </Card>
+      <section className="ai-card anim-rise p-5 sm:p-6" style={{ "--delay": "300ms" } as React.CSSProperties}>
+        <h2 className="text-lg font-semibold text-robin-navy">Good to know</h2>
+        <ul className="mt-4 space-y-2.5 text-sm text-slate-700">
+          {TIPS.map((t, i) => (
+            <li key={t} className="vf-row flex items-start gap-3" style={{ "--i": i + 5 } as React.CSSProperties}>
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+                <Check className="size-3" strokeWidth={3} aria-hidden />
+              </span>
+              {t}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

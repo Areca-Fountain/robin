@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AI_FIELD,
+  CodeBlock,
+  Field,
+  Notice,
+  StatusPill,
+  StepCard,
+  Thinking,
+} from "@/components/dashboard/ai-ui";
 import { ENDPOINTS } from "@/robin-api/spec";
 
 interface Result {
@@ -26,6 +34,18 @@ function shorten(value: unknown): unknown {
   return value;
 }
 
+function MethodPill({ method }: { method: string }) {
+  return (
+    <span
+      className={`inline-flex h-11 shrink-0 items-center rounded-xl px-3 text-xs font-bold tracking-wide ${
+        method === "GET" ? "bg-emerald-100 text-emerald-800" : "bg-robin-blue/15 text-robin-navy"
+      }`}
+    >
+      {method}
+    </span>
+  );
+}
+
 export default function PlaygroundPanel() {
   const [apiKey, setApiKey] = useState("");
   const [endpointId, setEndpointId] = useState(ENDPOINTS[0].id);
@@ -35,7 +55,6 @@ export default function PlaygroundPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
-  const [copied, setCopied] = useState(false);
 
   function pick(id: string) {
     const e = ENDPOINTS.find((x) => x.id === id) ?? ENDPOINTS[0];
@@ -102,128 +121,98 @@ export default function PlaygroundPanel() {
     }
   }
 
-  async function copy() {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.full);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setError("Could not copy automatically.");
-    }
-  }
+  const statusTone = result ? (result.status >= 500 ? "bad" : result.status >= 400 ? "wait" : "ok") : "off";
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Playground</h1>
-        <p className="mt-1 text-slate-600">Try the API from your browser with one of your keys.</p>
-      </div>
-
-      <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <Notice tone="warn">
         This sends real calls. Preparing a letter only makes a draft: nothing goes on the blockchain until your wallet
         signs and submits the transaction. The key is kept in this page only and is never saved.
-      </p>
+      </Notice>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Request</CardTitle>
-          <CardDescription>{endpoint.description}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="pgKey">API key</Label>
-            <Input
-              id="pgKey"
-              type="password"
-              autoComplete="off"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="rbn_…"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="pgEndpoint">Endpoint</Label>
-            <select
-              id="pgEndpoint"
-              value={endpointId}
-              onChange={(e) => pick(e.target.value)}
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-            >
-              {ENDPOINTS.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.method} {e.path} — {e.summary}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="pgPath">Path</Label>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline">{endpoint.method}</Badge>
-              <Input id="pgPath" value={path} onChange={(e) => setPath(e.target.value)} className="font-mono text-xs" />
-            </div>
-            {endpoint.path.includes("{id}") && (
-              <p className="text-xs text-slate-500">Replace {"{id}"} with a letter id (you can add ?limit=5 style queries too).</p>
-            )}
-          </div>
-
-          {endpoint.method === "POST" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="pgBody">JSON body</Label>
-              <textarea
-                id="pgBody"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={8}
-                spellCheck={false}
-                className="w-full rounded-md border border-slate-300 bg-white p-2 font-mono text-xs"
+      <StepCard n={1} title="Request" description={endpoint.description} done={!!result} delay={60}>
+        <div className="space-y-4">
+          <fieldset disabled={busy} className="space-y-4">
+            <Field>
+              <Label htmlFor="pgKey">API key</Label>
+              <Input
+                id="pgKey"
+                className={AI_FIELD}
+                type="password"
+                autoComplete="off"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder="rbn_…"
               />
-            </div>
-          )}
+            </Field>
 
-          <Button onClick={() => void send()} disabled={busy} className="bg-indigo-600 hover:bg-indigo-700">
-            {busy ? "Sending…" : "Send"}
+            <Field>
+              <Label htmlFor="pgEndpoint">Endpoint</Label>
+              <select id="pgEndpoint" value={endpointId} onChange={(e) => pick(e.target.value)} className={`${AI_FIELD} w-full`}>
+                {ENDPOINTS.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.method} {e.path} — {e.summary}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field>
+              <Label htmlFor="pgPath">Path</Label>
+              <div className="flex items-center gap-2">
+                <MethodPill method={endpoint.method} />
+                <Input id="pgPath" value={path} onChange={(e) => setPath(e.target.value)} className={`${AI_FIELD} font-mono text-xs`} />
+              </div>
+              {endpoint.path.includes("{id}") && (
+                <p className="text-xs text-slate-500">Replace {"{id}"} with a letter id (you can add ?limit=5 style queries too).</p>
+              )}
+            </Field>
+
+            {endpoint.method === "POST" && (
+              <Field>
+                <Label htmlFor="pgBody">JSON body</Label>
+                <textarea
+                  id="pgBody"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows={8}
+                  spellCheck={false}
+                  className={`${AI_FIELD} ai-field--area w-full font-mono text-xs`}
+                />
+              </Field>
+            )}
+          </fieldset>
+
+          <Button onClick={() => void send()} disabled={busy} className={`ai-cta px-8 ${busy ? "ai-cta--busy" : ""}`}>
+            {busy ? (
+              <Thinking text="Sending" />
+            ) : (
+              <span className="inline-flex items-center gap-2">
+                <Send className="size-4" aria-hidden />
+                Send
+              </span>
+            )}
           </Button>
 
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          {error && <Notice tone="error">{error}</Notice>}
+        </div>
+      </StepCard>
 
       {result && (
-        <Card className="border-slate-200 shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
-              Response
-              <Badge
-                className={
-                  result.status >= 500
-                    ? "bg-red-600 text-white"
-                    : result.status >= 400
-                      ? "bg-amber-500 text-white"
-                      : "bg-emerald-600 text-white"
-                }
-              >
-                {result.status}
-              </Badge>
-              <span className="text-xs font-normal text-slate-500">
-                {result.ms} ms{result.rateRemaining !== null ? ` · ${result.rateRemaining} calls left this minute` : ""}
-              </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <pre className="max-h-96 overflow-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{result.shown}</pre>
-            <Button variant="outline" size="sm" onClick={() => void copy()}>
-              {copied ? "Copied!" : "Copy full response"}
-            </Button>
-          </CardContent>
-        </Card>
+        <section className="ai-card ai-pop-in p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold text-robin-navy">Response</h2>
+            <StatusPill tone={statusTone}>{result.status}</StatusPill>
+            <span className="text-xs text-slate-500">
+              {result.ms} ms{result.rateRemaining !== null ? ` · ${result.rateRemaining} calls left this minute` : ""}
+            </span>
+          </div>
+          <div className="mt-4">
+            <CodeBlock title="response.json" copyText={result.full} className="max-h-96">
+              {result.shown}
+            </CodeBlock>
+          </div>
+        </section>
       )}
     </div>
   );

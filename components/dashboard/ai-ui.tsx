@@ -3,8 +3,8 @@
 // Presentational pieces for "Generate with Robin AI" (page + bulk section).
 // Logic stays in app/dashboard/ai/page.tsx; the motion lives in `.ai-*` / `.vf-*` in globals.css.
 
-import type { ReactNode } from "react";
-import { Check, FileText, Layers, Sparkles, type LucideIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Check, Copy, FileText, Layers, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Same glass card as the dashboard, without hover lift. Pass to <Card className=...>. */
@@ -330,6 +330,109 @@ export function LoadingCards() {
     <div className="space-y-5" role="status" aria-label="Loading formats">
       <div className="ai-skeleton h-36" />
       <div className="ai-skeleton h-80" />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// API console pieces (robin-api/ui/*)
+// ---------------------------------------------------------------------------
+
+/** Sliding-pill switch for 2 or more tabs. Same look as ModeSwitch. */
+export function TabSwitch<T extends string>({
+  tabs,
+  value,
+  onChange,
+  label = "Sections",
+}: {
+  tabs: { id: T; label: string; icon: LucideIcon }[];
+  value: T;
+  onChange: (id: T) => void;
+  label?: string;
+}) {
+  const n = tabs.length;
+  const index = Math.max(0, tabs.findIndex((t) => t.id === value));
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className="relative grid w-full rounded-full border border-white/80 bg-white/85 p-1 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md lg:w-auto"
+      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-1 left-1 rounded-full bg-linear-to-r from-robin-navy to-robin-blue shadow-[0_8px_20px_rgba(0,136,235,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.3,0.64,1)]"
+        style={{ width: `calc((100% - 0.5rem) / ${n})`, transform: `translateX(${index * 100}%)` }}
+      />
+      {tabs.map(({ id, label: text, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={value === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            "relative z-10 inline-flex items-center justify-center gap-2 rounded-full px-2 py-2 text-xs font-medium transition-colors duration-300 sm:px-4 sm:text-sm",
+            value === id ? "text-white" : "text-robin-navy hover:text-robin-blue",
+          )}
+        >
+          <Icon className="hidden size-4 sm:block" aria-hidden />
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Dark code / response block with a copy button. `copyText` overrides what gets copied. */
+export function CodeBlock({
+  children,
+  copyText,
+  title,
+  className,
+}: {
+  children: string;
+  copyText?: string;
+  title?: string;
+  className?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(copyText ?? children);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard blocked: the text is still selectable */
+    }
+  }
+  return (
+    <div className="api-code">
+      <div className="api-code__bar">
+        <span className="flex items-center gap-1.5" aria-hidden>
+          <span className="size-2.5 rounded-full bg-rose-400/80" />
+          <span className="size-2.5 rounded-full bg-amber-300/80" />
+          <span className="size-2.5 rounded-full bg-emerald-400/80" />
+        </span>
+        {title && <span className="truncate text-[11px] font-medium text-sky-200/70">{title}</span>}
+        <button type="button" onClick={() => void copy()} className="api-code__copy" aria-label="Copy to clipboard">
+          {copied ? <Check key="ok" className="vf-check-pop size-3.5" strokeWidth={3} /> : <Copy className="size-3.5" />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre className={cn("overflow-auto p-4 text-xs leading-relaxed text-sky-50", className)}>{children}</pre>
+    </div>
+  );
+}
+
+/** Soft empty state with a floating icon. */
+export function EmptyState({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="vf-fade flex flex-col items-center gap-3 rounded-2xl border border-dashed border-robin-blue/25 bg-robin-blue/5 px-4 py-8 text-center text-sm text-slate-600">
+      <span className="vf-bob grid size-11 place-items-center rounded-full bg-white text-robin-blue shadow-[0_6px_16px_rgba(0,136,235,0.2)]">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <p className="max-w-sm">{children}</p>
     </div>
   );
 }
