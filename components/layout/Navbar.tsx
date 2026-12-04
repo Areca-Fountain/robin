@@ -24,7 +24,7 @@ const DASHBOARD_LABEL = {
 
 const REGISTER_OPTIONS = [
   { href: "/register-company", label: "Register a Company", hint: "Create credentials, upload BR & connect Lace" },
-  { href: "/registrar", label: "Become a Registrar", hint: "Register with username & password" },
+  { href: "/become-registrar", label: "Become a Registrar", hint: "Register with username & password" },
 ];
 const LOGIN_OPTIONS = [
   { href: "/login", label: "Company Login", hint: "Sign in with username & password" },
