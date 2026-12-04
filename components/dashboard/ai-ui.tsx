@@ -372,11 +372,11 @@ export function TabSwitch<T extends string>({
           aria-selected={value === id}
           onClick={() => onChange(id)}
           className={cn(
-            "relative z-10 inline-flex items-center justify-center gap-2 rounded-full px-2 py-2 text-xs font-medium transition-colors duration-300 sm:px-4 sm:text-sm",
+            "relative z-10 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 py-2.5 text-xs font-medium leading-none transition-colors duration-300 sm:px-5 sm:text-sm",
             value === id ? "text-white" : "text-robin-navy hover:text-robin-blue",
           )}
         >
-          <Icon className="hidden size-4 sm:block" aria-hidden />
+          <Icon className="hidden size-4 shrink-0 sm:block" aria-hidden />
           {text}
         </button>
       ))}

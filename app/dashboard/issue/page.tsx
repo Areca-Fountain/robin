@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import type { BrowserWallet } from "@meshsdk/core";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
 import { BulkIssueSection } from "@/components/dashboard/BulkIssueSection";
@@ -454,6 +455,7 @@ export default function IssueLetterPage() {
   return (
     <div className="space-y-6">
       <PageHero
+        icon={FileText}
         title="Issue Service Letter"
         subtitle="Issue a single service letter or upload an Excel sheet to generate letters in bulk."
         actions={<ModeSwitch mode={mode} onMode={setMode} busy={busy} bulkLabel="Bulk (Excel)" />}

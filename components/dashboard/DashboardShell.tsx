@@ -254,9 +254,14 @@ function SidebarBody({ me, pathname, signOut, onNavigate }: {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between px-2 pt-1">
-        <Link href="/dashboard" aria-label="Robin dashboard" onClick={onNavigate}>
-          <Image src="/robin-logo.png" alt="Robin – Leave with Impact" width={896} height={343} priority className="h-10 w-auto" />
+      <div className="flex items-center justify-center pt-0.5">
+        <Link
+          href="/"
+          aria-label="Robin home"
+          onClick={onNavigate}
+          className="inline-block rounded-xl transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-robin-blue"
+        >
+          <Image src="/robin-logo.png" alt="Robin – Leave with Impact" width={896} height={343} priority className="h-14 w-auto" />
         </Link>
       </div>
 

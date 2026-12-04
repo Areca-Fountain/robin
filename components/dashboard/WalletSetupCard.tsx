@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { BrowserWallet } from "@meshsdk/core";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
-import { Badge } from "@/components/ui/badge";
+import { Plug, Unplug, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Notice, StatusPill, Thinking, AI_OUTLINE } from "@/components/dashboard/ai-ui";
 import { hasRealWallet } from "@/lib/wallet-status";
 import { walletKey } from "@/lib/wallet-key";
 
@@ -101,11 +102,21 @@ export default function WalletSetupCard() {
     }
   }
 
+  const feedback = (
+    <>
+      {notice && <Notice tone="ok">{notice}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
+    </>
+  );
+
   if (hasWallet) {
     return (
-      <div className="space-y-2">
-        <p className="text-slate-500">Connected wallet</p>
-        <code className="block break-all rounded bg-slate-100 p-2 text-xs text-slate-700">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="text-sm font-medium text-slate-500">Connected wallet</p>
+          <StatusPill tone="ok">Connected</StatusPill>
+        </div>
+        <code className="vf-fade block break-all rounded-2xl border border-robin-navy/10 bg-white p-3 font-mono text-xs text-robin-navy shadow-[0_6px_16px_rgba(15,61,138,0.06)]">
           {me.company.walletAddress}
         </code>
         <p className="text-xs text-slate-500">
@@ -113,51 +124,52 @@ export default function WalletSetupCard() {
           with the wallet that issued them.
         </p>
         {canConnect && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleConnect}
-              disabled={busy}
-              className="bg-indigo-600 hover:bg-indigo-700"
-            >
-              {busy ? "Working…" : "Change wallet"}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              onClick={handleDisconnect}
-              disabled={busy}
-            >
-              Disconnect
-            </Button>
-          </div>
+          <>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <Button
+                type="button"
+                onClick={handleConnect}
+                disabled={busy}
+                className={`ai-cta ai-cta--sm ${busy ? "ai-cta--busy" : ""}`}
+              >
+                {busy ? (
+                  <Thinking text="Working" />
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <Plug className="size-4" aria-hidden />
+                    Change wallet
+                  </span>
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleDisconnect}
+                disabled={busy}
+                className={`${AI_OUTLINE} h-[2.4rem] border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700`}
+              >
+                <Unplug className="size-4" aria-hidden />
+                Disconnect
+              </Button>
+            </div>
+            <p className="text-xs text-slate-500">
+              To change it, switch to the new wallet in Lace first, then press Change wallet.
+            </p>
+          </>
         )}
-        {canConnect && (
-          <p className="text-xs text-slate-500">
-            To change it, switch to the new wallet in Lace first, then press Change wallet.
-          </p>
-        )}
-        {notice && (
-          <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-            {error}
-          </p>
-        )}
+        {feedback}
       </div>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
-      <div className="flex items-center gap-2">
-        <p className="font-medium text-amber-900">Connected wallet</p>
-        <Badge className="bg-amber-600 text-white">Not connected</Badge>
+    <div className="vf-fade space-y-3 rounded-2xl border border-amber-300 bg-linear-to-br from-amber-50 to-white p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="ai-danger-icon grid size-9 place-items-center rounded-full bg-amber-100 text-amber-600 [animation-name:none]">
+          <Wallet className="size-[18px]" aria-hidden />
+        </span>
+        <p className="font-semibold text-amber-900">Connected wallet</p>
+        <StatusPill tone="wait">Not connected</StatusPill>
       </div>
       <p className="text-sm text-amber-900">
         No wallet is connected to this company yet. Connect the Lace wallet (Preprod network)
@@ -169,25 +181,23 @@ export default function WalletSetupCard() {
           type="button"
           onClick={handleConnect}
           disabled={busy}
-          className="bg-indigo-600 hover:bg-indigo-700"
+          className={`ai-cta ai-cta--sm ${busy ? "ai-cta--busy" : ""}`}
         >
-          {busy ? "Connecting…" : "Connect Lace wallet"}
+          {busy ? (
+            <Thinking text="Connecting" />
+          ) : (
+            <span className="inline-flex items-center gap-2">
+              <Plug className="size-4" aria-hidden />
+              Connect Lace wallet
+            </span>
+          )}
         </Button>
       ) : (
         <p className="text-sm text-amber-900">
           Ask the company&apos;s primary account to connect the wallet.
         </p>
       )}
-      {notice && (
-        <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      )}
+      {feedback}
     </div>
   );
 }
