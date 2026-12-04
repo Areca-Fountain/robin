@@ -1,17 +1,16 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Robin: tamper-proof, privacy-first service letters" width="100%">
+  <img src="docs/readme/hero.svg" alt="Robin: service letters anyone can verify" width="100%">
 </p>
 
 <p align="center">
-  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white">
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
-  <img alt="Cardano Preprod" src="https://img.shields.io/badge/Cardano-Preprod-0033AD?logo=cardano&logoColor=white">
-  <img alt="Midnight Preprod" src="https://img.shields.io/badge/Midnight-Preprod-5B3FD6">
-  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white">
-  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-blue">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-0088eb?style=for-the-badge&labelColor=0f3d8a&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-0088eb?style=for-the-badge&labelColor=0f3d8a&logo=react&logoColor=white">
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-0088eb?style=for-the-badge&labelColor=0f3d8a&logo=typescript&logoColor=white">
+  <img alt="Cardano Preprod" src="https://img.shields.io/badge/Cardano-Preprod-38bdf8?style=for-the-badge&labelColor=0f3d8a&logo=cardano&logoColor=white">
+  <img alt="Midnight Preprod" src="https://img.shields.io/badge/Midnight-Preprod-38bdf8?style=for-the-badge&labelColor=0f3d8a">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Auth%20%26%20DB-10b981?style=for-the-badge&labelColor=0f3d8a&logo=supabase&logoColor=white">
+  <img alt="License Apache 2.0" src="https://img.shields.io/badge/License-Apache%202.0-10b981?style=for-the-badge&labelColor=0f3d8a">
 </p>
-<!-- remove this>
 
 <p align="center">
   <b>Issue a letter once. Let anyone verify it in seconds. Let employees share only the facts that matter.</b>
@@ -26,21 +25,20 @@ If a letter was edited, faked or revoked, Robin says so.
 
 Built for **UniHack 2026** by Coin Ceylon.
 
-> **Demo video:** _add link here_ &nbsp;|&nbsp; **Live demo:** _add link here_
-
 ## Contents
 
 [The problem](#the-problem) ·
 [The solution](#the-solution) ·
+[Portals](#portals) ·
 [Architecture](#architecture) ·
 [How it works](#how-it-works) ·
 [On-chain design](#on-chain-design) ·
 [Features](#features) ·
+[Developer API](#developer-api) ·
 [Getting started](#getting-started) ·
+[Deploying](#deploying-to-vercel) ·
 [Testing](#testing) ·
-[Project structure](#project-structure) ·
-[Known issues](#known-issues-and-limits) ·
-[Roadmap](#roadmap)
+[Team](#team)
 
 ---
 
@@ -63,9 +61,28 @@ Anyone can verify. Robin checks the blockchain, not just its own database, so a 
 
 ---
 
+## Portals
+
+<p align="center">
+  <img src="docs/readme/portals.svg" alt="Company, team, registrar and verifier entry points" width="100%">
+</p>
+
+| Who | Where | How they sign in |
+|---|---|---|
+| Company | `/login` | Username and password, or the registered Google account. New companies start at `/register-company` |
+| Team member | `/team-login` | The Google account added in **Assign Team** |
+| Registrar | `/registrar` | Username and password, or Google. New registrars start at `/become-registrar` |
+| Verifier | `/verify`, `/verify-private` | No account |
+| Robin admin | `/manage-applications` | An email listed in `ADMIN_EMAILS` |
+
+One account has exactly one role: admin, company or registrar.
+
+---
+
 ## Architecture
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e0f2fe","primaryBorderColor":"#0088eb","primaryTextColor":"#0f3d8a","lineColor":"#0088eb","clusterBkg":"#f5f9ff","clusterBorder":"#0f3d8a"}}}%%
 flowchart LR
     subgraph Browser["Browser (Next.js app)"]
         UI["Dashboards, verify and prove pages"]
@@ -79,6 +96,7 @@ flowchart LR
     UI --> MW --> MN["Midnight Preprod: Robin contract"]
     UI --> PS["Proof server (Docker, port 6300)"]
     UI --> IDX["Midnight indexer"] --> MN
+    EXT["Customer software"] -->|"API key"| API
 ```
 
 ---
@@ -107,6 +125,10 @@ flowchart LR
 
 ### Standard letters (Cardano)
 
+<p align="center">
+  <img src="docs/readme/standard-flow.svg" alt="Register, review, issue, verify, revoke" width="100%">
+</p>
+
 1. **A company registers.** It submits its business registration (BR/ROC) and connects its Lace wallet. A registrar can also submit a company on its behalf.
 2. **Robin's team reviews** the documents and marks the company **Verified**, **Rejected** or **Under Review**.
 3. **The company issues a letter.** It fills in a format, Robin generates the PDF with a QR code, the browser hashes it, and the company signs one Cardano transaction in Lace.
@@ -116,7 +138,7 @@ flowchart LR
 ### Private letters (Midnight)
 
 <p align="center">
-  <img src="docs/private-flow.svg" alt="Private letter flow: company issues, employee keeps the credential, verifier asks one question, employee proves it, verifier sees the answer" width="100%">
+  <img src="docs/readme/private-flow.svg" alt="Private letter flow: company issues, employee keeps the credential, verifier asks one question, employee proves it, verifier sees the answer" width="100%">
 </p>
 
 1. **The company creates an issuer key** in **Dashboard > Private Letters**. The secret key stays in the browser and a backup file is downloaded. Robin stores only its hash (the issuer ID) and marks the company `pending`.
@@ -244,12 +266,13 @@ A `valid` result also shows whether Robin has **verified the issuing company**.
 - **Private Letters**: create and back up the issuer key, issue and revoke private letters, download employee credential files
 - **Manage Formats**: letter templates with placeholders such as `{{employee_name}}`, `{{nic}}`, `{{position}}`, `{{start_date}}`
 - **Revoke Service Letter**: revoke a standard letter by ID or verification link
-- **Assign Team**: add team members by Gmail; they can issue letters but cannot open Settings or create the private issuer key
+- **Assign Team**: add team members by Gmail; they sign in at `/team-login` and can issue letters and manage formats, but cannot change account settings or manage the team
 - **Account Verification**, **Subscription & Plan**, and **Account Settings** (primary account only)
-- **Generate with Robin AI**: AI-assisted letter writing
+- **Generate with Robin AI**: letters with a short AI-written sentence; bulk generation is Premium
+- **API Keys**: keys, quick start, playground and usage for your own software
 
 ### Registrars
-- Google sign-in
+- Sign in with a username and password, or Google
 - Submit companies with an authorization letter, the company's Gmail and its BR
 - Profile verification with NIC (individuals) or BR (businesses)
 - Free plan limit of 5 submissions; Premium for unlimited
@@ -260,8 +283,24 @@ A `valid` result also shows whether Robin has **verified the issuing company**.
 - Admin access is limited to emails listed in `ADMIN_EMAILS`
 - Status changes are enforced on the server, so two admins cannot overwrite each other
 
-### Accounts
-One Google account has exactly one role: admin, company, or registrar. Each role has its own portal.
+---
+
+## Developer API
+
+Companies can connect their own HR system or scripts with an API key from **Dashboard > API Keys**. Keys go in `Authorization: Bearer rbn_...`.
+
+| Endpoint (under `/api/v1`) | Purpose |
+|---|---|
+| `GET /me` | Check that a key works |
+| `GET /formats` | List letter formats and letterheads |
+| `GET /letters`, `GET /letters/{id}` | Read issued letters |
+| `POST /verify` | Verify a letter |
+| `POST /letters`, then `POST /letters/{id}/confirm` | Prepare an issue, then confirm after signing |
+| `POST /letters/{id}/revoke`, then `.../revoke/confirm` | Prepare a revocation, then confirm after signing |
+
+Robin never holds the company's wallet key, so issuing and revoking are **prepare → sign and submit on your server → confirm**. The default limit is 60 calls per minute per key.
+
+Full guide: [`docs/API.md`](./docs/API.md) · Live docs: `/developers` · OpenAPI: `/api/v1/openapi.json` · Example client: [`examples/robin-client.mjs`](./examples/robin-client.mjs)
 
 ---
 
@@ -284,7 +323,7 @@ For private letters, Robin's database stores no personal data: only the issuer h
 |-------|------------|
 | Framework | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
 | UI | Tailwind CSS 4, shadcn/ui |
-| Database, auth, storage | Supabase (Google sign-in) |
+| Database, auth, storage | Supabase (Google and password sign-in) |
 | Standard letters | Cardano (Preprod), Aiken (Plutus v3), Lace (CIP-30), MeshJS, Blockfrost |
 | Private letters | Midnight (Preprod), Compact, Midnight.js SDK, a Midnight wallet (1AM or Lace), a local proof server (Docker) |
 | PDFs and QR codes | pdf-lib, qrcode |
@@ -339,6 +378,7 @@ Open <http://localhost:3000>.
 | `AI_PROVIDER` | Server only | `gemini` or `openrouter`. Set it once, then add the matching key below |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Server only | Used when `AI_PROVIDER=gemini` |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Server only | Used when `AI_PROVIDER=openrouter` |
+| `ROBIN_API_RATE_LIMIT_PER_MIN` | Server only | API calls per minute per key. Defaults to 60 |
 | `NEXT_PUBLIC_MIDNIGHT_ENABLED` | Public | `true` to turn the private-letters feature on |
 | `NEXT_PUBLIC_MIDNIGHT_NETWORK_ID` | Public | `preprod` |
 | `NEXT_PUBLIC_MIDNIGHT_BLOCKFROST_KEY` | Public | Midnight Preprod project ID (visible in the browser; use a Preprod project only) |
@@ -353,10 +393,17 @@ Never commit `.env.local`, and never expose the service-role key to client code.
 
 - **Tables:** `company_applications`, `company_members`, `registrar_profiles`, `letters`, `letter_formats`
 - **Storage bucket:** one **private** bucket, `company-documents` (4 MB limit; PDF, PNG and JPG only)
-- **Auth:** Google provider enabled; add your app URL to the allowed redirect URLs
-- **Private letters tables:** run the SQL files in [`supabase/`](./supabase) in order, in the Supabase SQL editor:
-  1. `001_mn_tables.sql` creates `mn_issuers`, `mn_letters` and `mn_verify_requests`
-  2. `002_mn_letters_note.sql` adds the optional internal reference to `mn_letters`
+- **Auth:** Google provider enabled; add your `/login`, `/team-login` and `/registrar` URLs to the allowed redirect URLs
+- **SQL files:** run the files in [`supabase/`](./supabase) in order, in the Supabase SQL editor:
+
+| File | Adds |
+|---|---|
+| `001_mn_tables.sql` | Private-letter tables |
+| `002_mn_letters_note.sql` | Internal reference on private letters |
+| `003_api_keys.sql` | API keys (only hashes are stored) |
+| `004_letter_drafts.sql` | Letters prepared through the API, awaiting signature |
+| `005_api_request_logs.sql` | API usage and rate limiting |
+| `006_username_password_auth.sql` | Usernames for companies and registrars |
 
 The `letters` table needs at least: `id` (uuid), `company_id`, `company_name`, `employee_name`, `position`, `issued_at`, `letter_hash`, `tx_hash`, `issuer_address`, `revoked`.
 
@@ -411,9 +458,20 @@ Use the image tag recommended in the Midnight docs for your SDK version.
 
 ---
 
+## Deploying to Vercel
+
+1. Run `npm run build` locally and make sure it finishes.
+2. Import the repository into Vercel.
+3. Add the environment variables above, with `NEXT_PUBLIC_APP_URL` set to your live address.
+4. Add your live `/login`, `/team-login` and `/registrar` URLs to Supabase's redirect URLs.
+5. For private letters, include `public/midnight/managed/` in the deployment and set a reachable proof server (see [Known issues and limits](#known-issues-and-limits)).
+
+---
+
 ## Testing
 
-[`QA-CHECKLIST-private-letters.md`](./QA-CHECKLIST-private-letters.md) lists the test cases for the private-letter flow by role: company dashboard, admin, issue/prove/verify/revoke, access control, privacy and regression checks.
+- `cd contracts && aiken check` runs the Cardano validator tests.
+- [`scripts/api-smoke-test.mjs`](./scripts/api-smoke-test.mjs) checks the API without a blockchain.
 
 A quick smoke test of the full cycle:
 
@@ -433,6 +491,10 @@ A quick smoke test of the full cycle:
 app/
   page.tsx                  Landing page
   login/                    Company login
+  team-login/               Team member login
+  become-registrar/         Registrar sign-up
+  developers/               Public API docs
+  about/                    Team page
   verify/                   Public verification (upload + QR landing)
   verify-private/           Verifier page for private letters
   prove/[id]/               Employee page: prove a claim from a credential file
@@ -442,17 +504,20 @@ app/
   admin/midnight/           Contract deploy page; issuers/ registers companies
   dashboard/                Company dashboard
     issue/  formats/  revoke/  team/  settings/  verification/
-    subscription/  ai/  private/ (private letters)
+    subscription/  ai/  private/ (private letters)  api/ (API keys)
   api/                      Server routes
     verify/  issue/  formats/  team/  letters/utxo/
     company/wallet/  documents/(upload, sign)  dashboard/me/  auth/  admin/
     midnight/  issuers  issuers-info  letters  verify-requests
     payhere/  ai/
+    v1/                     Customer API
+robin-api/                  API handlers, spec, keys, logging and console UI
+examples/  scripts/         API clients and smoke test
 components/
-  auth/                     Role gate and account hook
+  auth/                     Role gate, account hook, login brand panel, registrar login
   dashboard/                Bulk issue, wallet setup, company provider,
                             PrivateLettersCard (analytics, issue, settings, revoke)
-  layout/                   Navbar
+  layout/                   Navbar and footer
   providers/                MeshJS wallet provider
   ui/                       shadcn/ui components
   VerifyResult.tsx          Result card
@@ -477,9 +542,10 @@ midnight/
   witnesses.ts              Private inputs for the circuits
   managed/                  Compiled output (generated)
 supabase/
-  001_mn_tables.sql  002_mn_letters_note.sql
+  001 to 006 SQL files      Run in order
 docs/
-  banner.svg  private-flow.svg   README artwork (animated)
+  API.md                    API guide
+  readme/                   Animated README artwork
 ```
 
 ---
@@ -507,11 +573,27 @@ docs/
 - Merkle-tree credentials on Midnight, to remove the proof-to-issuance link
 - Wallet-side proving, so no proof server needs to see private data
 - Real payment handling for the Registrar Premium plan
-- Verification API keys for agencies and embassies
+- API plans designed for agencies and embassies
 - Mainnet deployment after audit
+
+---
+
+## Team
+
+Built for **UniHack 2026**.
+
+| Member | GitHub |
+|---|---|
+| Nethsara Gunathilaka | [`nethsarag`](https://github.com/nethsarag) |
+| Indunil Kavishka | [`indunil-kavishka`](https://github.com/indunil-kavishka) |
+| Thaksala Madhuwantha | [`ThaksalaMadhuwantha`](https://github.com/ThaksalaMadhuwantha) |
 
 ---
 
 ## License
 
 Apache License 2.0. See [LICENSE](./LICENSE).
+
+<p align="center">
+  <img src="docs/readme/footer.svg" alt="Robin. Leave with impact." width="100%">
+</p>
