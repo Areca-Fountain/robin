@@ -1,12 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Lock, Trash2, UserPlus, Users, UsersRound } from "lucide-react";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AI_FIELD,
+  AI_OUTLINE,
+  EmptyState,
+  Field,
+  Notice,
+  PageHero,
+  StatusPill,
+  Thinking,
+} from "@/components/dashboard/ai-ui";
+import { SettingsSection } from "@/components/dashboard/settings-ui";
 
 interface Member {
   id: string;
@@ -97,86 +107,112 @@ export default function TeamPage() {
 
   if (me.role === "team") {
     return (
-      <Card className="border-slate-200">
-        <CardContent className="pt-6 text-sm text-slate-600">
-          Only the primary and secondary accounts can manage team members.
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <PageHero
+          icon={Users}
+          title="Assign Team"
+          subtitle="Add HR staff or coordinators so they can create formats and issue service letters."
+        />
+        <SettingsSection icon={Lock} title="Restricted" tone="warn" delay={90}>
+          <Notice tone="info">
+            Only the primary and secondary accounts can manage team members.
+          </Notice>
+        </SettingsSection>
+      </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Assign Team</h1>
-        <p className="mt-1 text-slate-600">
-          Add HR staff or coordinators by their Google email so they can create formats and issue service letters.
-        </p>
-      </div>
+      <PageHero
+        icon={Users}
+        title="Assign Team"
+        subtitle="Add HR staff or coordinators by their Google email so they can create formats and issue service letters."
+      />
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Add team member</CardTitle>
-          <CardDescription>
-            Team members can manage formats and issue letters, but cannot change account settings or manage the team.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <SettingsSection
+        icon={UserPlus}
+        title="Add team member"
+        description="Team members can manage formats and issue letters, but cannot change account settings or manage the team."
+        delay={90}
+      >
+        <div className="space-y-4">
           <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-3">
-            <div className="min-w-60 flex-1 space-y-1.5">
+            <Field className="min-w-60 flex-1">
               <Label htmlFor="teamEmail">Member Gmail address</Label>
               <Input
                 id="teamEmail"
                 type="email"
+                className={AI_FIELD}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="hr.staff@gmail.com"
+                disabled={busy}
                 required
               />
-            </div>
-            <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700">
-              {busy ? "Adding…" : "Add member"}
+            </Field>
+            <Button type="submit" disabled={busy} className={`ai-cta px-6 ${busy ? "ai-cta--busy" : ""}`}>
+              {busy ? (
+                <Thinking text="Adding" />
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  <UserPlus className="size-4" aria-hidden />
+                  Add member
+                </span>
+              )}
             </Button>
           </form>
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          {error && <Notice tone="error">{error}</Notice>}
+        </div>
+      </SettingsSection>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Team members ({members.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <p className="text-sm text-slate-500">Loading…</p>
-          ) : members.length === 0 ? (
-            <p className="text-sm text-slate-500">No team members added yet.</p>
-          ) : (
-            <div className="divide-y">
-              {members.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-slate-900">{m.email}</span>
-                    <Badge variant="secondary" className="text-xs">Team</Badge>
+      <SettingsSection
+        icon={UsersRound}
+        title={`Team members (${members.length})`}
+        description="People who can issue letters and manage formats for your company."
+        delay={180}
+      >
+        {loading ? (
+          <div className="space-y-3" role="status" aria-label="Loading team">
+            <div className="ai-skeleton h-16" />
+            <div className="ai-skeleton h-16" />
+          </div>
+        ) : members.length === 0 ? (
+          <EmptyState icon={Users}>No team members added yet. Add an HR teammate above to get started.</EmptyState>
+        ) : (
+          <ul className="space-y-3">
+            {members.map((m, i) => (
+              <li
+                key={m.id}
+                className="api-row vf-row flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-robin-navy/10 bg-white p-3 pr-4"
+                style={{ "--i": i } as React.CSSProperties}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-robin-navy to-robin-blue text-sm font-bold text-white">
+                    {m.email.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="break-all text-sm font-semibold text-robin-navy">{m.email}</p>
+                    <div className="mt-1">
+                      <StatusPill tone="ok">Team</StatusPill>
+                    </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() => void handleRemove(m.id)}
-                  >
-                    Remove
-                  </Button>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void handleRemove(m.id)}
+                  className={`${AI_OUTLINE} border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700`}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SettingsSection>
     </div>
   );
 }

@@ -2,15 +2,28 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import type { BrowserWallet } from "@meshsdk/core";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
 import { BulkIssueSection } from "@/components/dashboard/BulkIssueSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AI_FIELD,
+  AI_OUTLINE,
+  ChainStepper,
+  Field,
+  LoadingCards,
+  ModeSwitch,
+  Notice,
+  PageHero,
+  QuotaBar,
+  StepCard,
+  SuccessBadge,
+  Thinking,
+  ToggleRow,
+} from "@/components/dashboard/ai-ui";
 import { sha256Hex } from "@/lib/hash";
 import { generateLetterPdf } from "@/lib/letter-pdf";
 import { formatDateOnly, renderTemplate, todayIso } from "@/lib/letter-format";
@@ -382,232 +395,192 @@ export default function IssueLetterPage() {
     me.company.subscriptionPlan === "Free" && me.stats.letters >= 5;
 
   if (mode === "single" && step === "done" && issued) {
+    const rows = [
+      { label: "Verification link (also in the QR code)", value: issued.verifyUrl, href: issued.verifyUrl },
+      { label: "Cardano transaction", value: issued.txHash, href: `https://preprod.cardanoscan.io/transaction/${issued.txHash}` },
+      { label: "Letter fingerprint (SHA-256)", value: issued.letterHash, href: "" },
+    ];
     return (
-      <Card className="border-slate-200 shadow-lg">
-        <CardHeader className="space-y-2 text-center">
-          <div className="flex justify-center">
-            <Badge variant="outline" className="border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800">
-              Recorded on Cardano
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl font-bold text-slate-900">Letter issued</CardTitle>
-          <CardDescription>
-            The fingerprint of this letter is now on the blockchain. Download the PDF and give it
-            to {issued.employeeName}.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <a
-            href={issued.blobUrl}
-            download={issued.fileName}
-            className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-indigo-600 px-2.5 text-sm font-medium text-white hover:bg-indigo-700"
-          >
-            Download the PDF
-          </a>
-          <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
-            Download it now and keep this exact file. If it is changed or created again, its
-            fingerprint will not match the blockchain record.
+      <div className="mx-auto max-w-2xl">
+        <section className="ai-card vf-card-glow anim-rise relative p-6 text-center sm:p-8">
+          <SuccessBadge />
+          <span className="vf-fade mt-5 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800" style={{ animationDelay: "0.5s" }}>
+            Recorded on Cardano
+          </span>
+          <h1 className="vf-fade mt-3 text-3xl font-bold tracking-tight text-robin-navy" style={{ animationDelay: "0.6s" }}>
+            Letter issued
+          </h1>
+          <p className="vf-fade mt-1 text-sm text-slate-600" style={{ animationDelay: "0.7s" }}>
+            The fingerprint of this letter is now on the blockchain. Download the PDF and give it to {issued.employeeName}.
           </p>
 
-          <div className="space-y-3 rounded-lg bg-slate-100 p-4">
-            <div>
-              <span className="mb-1 block text-slate-500">Verification link (also in the QR code)</span>
-              <a href={issued.verifyUrl} target="_blank" rel="noopener noreferrer" className="block break-all rounded border bg-white p-2 text-xs text-indigo-700 underline">
-                {issued.verifyUrl}
-              </a>
+          <div className="mt-6 space-y-4 text-left text-sm">
+            <a
+              href={issued.blobUrl}
+              download={issued.fileName}
+              className="ai-cta vf-fade inline-flex w-full items-center justify-center px-4 text-sm"
+              style={{ animationDelay: "0.8s" }}
+            >
+              Download the PDF
+            </a>
+            <Notice tone="warn">
+              Download it now and keep this exact file. If it is changed or created again, its fingerprint will not match the blockchain record.
+            </Notice>
+            <div className="space-y-3 rounded-2xl border border-robin-blue/15 bg-robin-blue/5 p-4">
+              {rows.map((r, idx) => (
+                <div key={r.label} className="vf-row" style={{ "--i": idx + 6 } as React.CSSProperties}>
+                  <span className="mb-1 block text-xs font-medium text-slate-500">{r.label}</span>
+                  {r.href ? (
+                    <a href={r.href} target="_blank" rel="noopener noreferrer" className="block break-all rounded-xl border border-robin-navy/10 bg-white p-2.5 text-xs text-robin-blue transition-colors hover:border-robin-blue/40 hover:underline">
+                      {r.value}
+                    </a>
+                  ) : (
+                    <code className="block break-all rounded-xl border border-robin-navy/10 bg-white p-2.5 text-xs text-slate-700">{r.value}</code>
+                  )}
+                </div>
+              ))}
             </div>
-            <div>
-              <span className="mb-1 block text-slate-500">Cardano transaction</span>
-              <a href={`https://preprod.cardanoscan.io/transaction/${issued.txHash}`} target="_blank" rel="noopener noreferrer" className="block break-all rounded border bg-white p-2 text-xs text-indigo-700 underline">
-                {issued.txHash}
-              </a>
-            </div>
-            <div>
-              <span className="mb-1 block text-slate-500">Letter fingerprint (SHA-256)</span>
-              <code className="block break-all rounded border bg-white p-2 text-xs text-slate-700">{issued.letterHash}</code>
-            </div>
+            <Button variant="outline" className={`${AI_OUTLINE} w-full`} onClick={resetForNext}>
+              Issue another letter
+            </Button>
           </div>
-
-          <Button variant="outline" className="w-full" onClick={resetForNext}>
-            Issue another letter
-          </Button>
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     );
   }
 
+  const chainOrder = ["pdf", "sign", "submit", "confirm"];
+  const chainCurrent = step === "timeout" ? 3 : chainOrder.indexOf(step);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Issue Service Letter</h1>
-          <p className="mt-1 text-slate-600">
-            Issue a single service letter or upload an Excel sheet to generate letters in bulk.
-          </p>
-        </div>
+      <PageHero
+        icon={FileText}
+        title="Issue Service Letter"
+        subtitle="Issue a single service letter or upload an Excel sheet to generate letters in bulk."
+        actions={<ModeSwitch mode={mode} onMode={setMode} busy={busy} bulkLabel="Bulk (Excel)" />}
+      />
 
-        {/* Mode Switcher Tabs */}
-        <div className="inline-flex rounded-xl bg-slate-200/80 p-1 self-start">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setMode("single")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              mode === "single"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Single Letter
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setMode("bulk")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              mode === "bulk"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Bulk Generate (Excel)
-          </button>
-        </div>
+      <div className="anim-rise" style={{ "--delay": "60ms" } as React.CSSProperties}>
+        <PrivateLettersPromo variant="issue" />
       </div>
-
-      <PrivateLettersPromo variant="issue" />
 
       {/* Free Plan Limit Banner */}
       {me.company.subscriptionPlan === "Free" && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            isFreeLimitReached
-              ? "border-red-300 bg-red-50 text-red-900"
-              : "border-indigo-200 bg-indigo-50/70 text-indigo-950"
+        <section
+          className={`ai-card anim-rise flex flex-col justify-between gap-4 px-5 py-4 text-sm sm:flex-row sm:items-center ${
+            isFreeLimitReached ? "ai-card--alert" : ""
           }`}
+          style={{ "--delay": "100ms" } as React.CSSProperties}
         >
-          <div>
-            <strong>Free Plan Quota:</strong> {me.stats.letters} of 5 service letters used.
-            {isFreeLimitReached
-              ? " Upgrade to Premium ($10/month) to issue unlimited letters."
-              : " Upgrade anytime for unlimited letters."}
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className={isFreeLimitReached ? "text-red-900" : "text-robin-navy"}>
+              <strong>Free Plan Quota:</strong> {me.stats.letters} of 5 service letters used.
+              {isFreeLimitReached
+                ? " Upgrade to Premium ($10/month) to issue unlimited letters."
+                : " Upgrade anytime for unlimited letters."}
+            </p>
+            <QuotaBar used={me.stats.letters} limit={5} />
           </div>
-          <Link href="/dashboard/subscription">
-            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 shrink-0">
-              Upgrade ($10/mo)
-            </Button>
+          <Link href="/dashboard/subscription" className="ai-cta inline-flex shrink-0 items-center px-5 text-sm">
+            Upgrade ($10/mo)
           </Link>
-        </div>
+        </section>
       )}
 
       {!me.company.verified && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <Notice tone="warn">
           Your company is not verified yet. You can issue letters, but scanners will see
           &quot;Not verified&quot; until Robin&apos;s team approves it.
-        </p>
+        </Notice>
       )}
 
       {isFreeLimitReached ? (
-        <Card className="border-red-200 bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg text-red-800">Free Plan Limit Reached (5/5 Letters)</CardTitle>
-            <CardDescription>
-              You have issued all 5 service letters included in the Free Plan. Upgrade to the Premium Plan ($10/month) via PayHere to unlock unlimited service letters.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/dashboard/subscription">
-              <Button className="bg-indigo-600 hover:bg-indigo-700">
-                Upgrade to Premium ($10/month)
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+        <section className="ai-card anim-rise relative overflow-hidden p-6 sm:p-8">
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-sky-300/30 blur-3xl" />
+          <h2 className="text-xl font-semibold text-red-800">Free Plan Limit Reached (5/5 Letters)</h2>
+          <p className="mt-1 max-w-xl text-sm text-slate-600">
+            You have issued all 5 service letters included in the Free Plan. Upgrade to the Premium Plan ($10/month) via PayHere to unlock unlimited service letters.
+          </p>
+          <Link href="/dashboard/subscription" className="ai-cta mt-5 inline-flex items-center px-6 text-sm">
+            Upgrade to Premium ($10/month)
+          </Link>
+        </section>
       ) : formatsLoading ? (
-        <p className="text-sm text-slate-500">Loading formats…</p>
+        <LoadingCards />
       ) : formats.length === 0 ? (
-        <Card className="border-dashed border-slate-300">
-          <CardContent className="pt-4 text-sm text-slate-700">
-            You have no ready formats yet. Go to{" "}
-            <Link href="/dashboard/formats" className="text-indigo-700 underline">
-              Manage Formats
-            </Link>
-            , create one and press <strong>Generate</strong>.
-          </CardContent>
-        </Card>
+        <section className="ai-card anim-rise border-dashed p-6 text-sm text-slate-700">
+          You have no ready formats yet. Go to{" "}
+          <Link href="/dashboard/formats" className="font-medium text-robin-blue underline">
+            Manage Formats
+          </Link>
+          , create one and press <strong>Generate</strong>.
+        </section>
       ) : mode === "bulk" ? (
-        <BulkIssueSection
-          companyName={me.company.name}
-          letterheads={letterheads}
-          formats={formats}
-          walletAddress={walletAddress}
-          connecting={connecting}
-          connectError={connectError}
-          onConnectWallet={handleConnect}
-          getFreshLaceWallet={getFreshLaceWallet}
-          authFetch={authFetch}
-          onRefreshDashboard={refresh}
-        />
+        <div key="bulk" className="vf-fade">
+          <BulkIssueSection
+            companyName={me.company.name}
+            letterheads={letterheads}
+            formats={formats}
+            walletAddress={walletAddress}
+            connecting={connecting}
+            connectError={connectError}
+            onConnectWallet={handleConnect}
+            getFreshLaceWallet={getFreshLaceWallet}
+            authFetch={authFetch}
+            onRefreshDashboard={refresh}
+          />
+        </div>
       ) : (
         <>
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-lg">1. Company wallet</CardTitle>
-              <CardDescription>
-                Letters are paid for and signed with the wallet your company registered with.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+          <StepCard
+            n={1}
+            title="Company wallet"
+            description="Letters are paid for and signed with the wallet your company registered with."
+            done={!!walletAddress}
+            delay={140}
+          >
+            <div className="space-y-3">
               {walletAddress ? (
-                <div className="space-y-1 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm">
-                  <Badge className="bg-emerald-600 text-white">Wallet connected</Badge>
+                <div className="ai-pop-in space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">
+                    <span className="vf-halo size-2 rounded-full bg-white" aria-hidden />
+                    Wallet connected
+                  </span>
                   <code className="block break-all text-xs text-slate-600">{walletAddress}</code>
                 </div>
               ) : (
-                <Button type="button" onClick={handleConnect} disabled={connecting} className="bg-indigo-600 hover:bg-indigo-700">
-                  {connecting ? "Connecting…" : "Connect Lace wallet"}
+                <Button type="button" onClick={handleConnect} disabled={connecting} className="ai-cta px-6">
+                  {connecting ? <Thinking text="Connecting" /> : "Connect Lace wallet"}
                 </Button>
               )}
-              {connectError && (
-                <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-                  {connectError}
-                </p>
-              )}
-            </CardContent>
-          </Card>
+              {connectError && <Notice tone="error">{connectError}</Notice>}
+            </div>
+          </StepCard>
 
-          <form onSubmit={handleIssue}>
-            <Card className="border-slate-200 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg">2. Letter details</CardTitle>
-                <CardDescription>Use English letters only.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+          <form onSubmit={handleIssue} className="space-y-6">
+            <StepCard n={2} title="Letter details" description="Use English letters only." done={!!employeeName.trim() && !!position.trim() && !!startDate} delay={220}>
+              <div className="space-y-4">
                 <fieldset disabled={busy} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="format">Format *</Label>
-                      <select
-                        id="format"
-                        value={formatId}
-                        onChange={(e) => setFormatId(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
+                      <select id="format" value={formatId} onChange={(e) => setFormatId(e.target.value)} className={`${AI_FIELD} w-full`}>
                         {formats.map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
                           </option>
                         ))}
                       </select>
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="singleLetterhead">Company Letterhead</Label>
                       <select
                         id="singleLetterhead"
                         value={activeLetterhead?.id ?? "none"}
                         onChange={(e) => setSelectedLetterheadId(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className={`${AI_FIELD} w-full`}
                       >
                         {letterheads.map((lh) => (
                           <option key={lh.id} value={lh.id}>
@@ -616,94 +589,72 @@ export default function IssueLetterPage() {
                         ))}
                         <option value="none">Default Robin Header (No Letterhead)</option>
                       </select>
-                    </div>
+                    </Field>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="employeeName">Employee name *</Label>
-                      <Input id="employeeName" value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} maxLength={120} required />
-                    </div>
-                    <div className="space-y-1.5">
+                      <Input id="employeeName" className={AI_FIELD} value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} maxLength={120} required />
+                    </Field>
+                    <Field>
                       <Label htmlFor="nic">NIC number (optional)</Label>
-                      <Input id="nic" value={nic} onChange={(e) => setNic(e.target.value)} maxLength={20} />
-                    </div>
+                      <Input id="nic" className={AI_FIELD} value={nic} onChange={(e) => setNic(e.target.value)} maxLength={20} />
+                    </Field>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <Field>
                     <Label htmlFor="position">Position / designation *</Label>
-                    <Input id="position" value={position} onChange={(e) => setPosition(e.target.value)} maxLength={120} required />
-                  </div>
+                    <Input id="position" className={AI_FIELD} value={position} onChange={(e) => setPosition(e.target.value)} maxLength={120} required />
+                  </Field>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="startDate">Start date *</Label>
-                      <Input id="startDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
+                      <Input id="startDate" className={AI_FIELD} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                    </Field>
+                    <Field>
                       <Label htmlFor="endDate">End date</Label>
-                      <Input id="endDate" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={stillEmployed} />
-                    </div>
+                      <Input id="endDate" className={AI_FIELD} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={stillEmployed} />
+                    </Field>
                   </div>
 
-                  <label className="flex items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" checked={stillEmployed} onChange={(e) => setStillEmployed(e.target.checked)} />
+                  <ToggleRow checked={stillEmployed} onChange={setStillEmployed}>
                     The employee is still working here
-                  </label>
+                  </ToggleRow>
                 </fieldset>
 
-                <Separator />
-
-                <div>
-                  <p className="mb-1 text-sm font-medium text-slate-700">Letter preview</p>
-                  <div className="whitespace-pre-line rounded-lg border bg-white p-4 text-sm text-slate-800">
-                    {preview}
-                  </div>
+                <div className="space-y-2 pt-2">
+                  <p className="text-sm font-medium text-robin-navy">Letter preview</p>
+                  <div className="ai-paper whitespace-pre-line p-5 text-sm leading-relaxed text-slate-800">{preview}</div>
                   {format && (
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Signed by {format.signerName}, {format.signerTitle}. The PDF also gets a
                       QR code{activeLetterhead ? ` and uses "${activeLetterhead.name}"` : ""}.
                     </p>
                   )}
                 </div>
 
-                {errorMsg && (
-                  <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-                    {errorMsg}
-                  </p>
-                )}
+                {errorMsg && <Notice tone="error">{errorMsg}</Notice>}
+              </div>
+            </StepCard>
 
-                {(busy || step === "timeout") && (
-                  <ol className="space-y-2 rounded-lg bg-slate-100 p-4 text-sm">
-                    {STEP_LABELS.map((s, i) => {
-                      const order = ["pdf", "sign", "submit", "confirm"];
-                      const current = step === "timeout" ? 3 : order.indexOf(step);
-                      const state = i < current ? "done" : i === current ? "active" : "todo";
-                      return (
-                        <li
-                          key={s.key}
-                          className={
-                            state === "done"
-                              ? "text-emerald-700"
-                              : state === "active"
-                                ? "font-semibold text-slate-900"
-                                : "text-slate-400"
-                          }
-                        >
-                          {state === "done" ? "✓" : state === "active" ? "…" : "○"} {s.label}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
+            <StepCard
+              n={3}
+              title="Record on Cardano"
+              description="One approval in Lace and the letter is on the blockchain."
+              delay={300}
+            >
+              <div className="space-y-4">
+                {(busy || step === "timeout") && <ChainStepper steps={STEP_LABELS} current={chainCurrent} />}
 
                 {step === "timeout" && pendingRecord ? (
-                  <Button type="button" className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={() => void confirmOnServer(pendingRecord)}>
+                  <Button type="button" className="ai-cta w-full" onClick={() => void confirmOnServer(pendingRecord)}>
                     Check again
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={busy || !walletAddress || !format} className="w-full bg-indigo-600 hover:bg-indigo-700">
-                    {busy ? "Working…" : "Create PDF and record on Cardano"}
+                  <Button type="submit" disabled={busy || !walletAddress || !format} className="ai-cta ai-cta--go w-full">
+                    {busy ? <Thinking text="Working" /> : "Create PDF and record on Cardano"}
                   </Button>
                 )}
                 <p className="text-xs text-slate-500">
@@ -711,8 +662,8 @@ export default function IssueLetterPage() {
                   locked in the Robin contract and comes back if you revoke the letter, plus a
                   network fee of under 0.3 ADA).
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+            </StepCard>
           </form>
         </>
       )}

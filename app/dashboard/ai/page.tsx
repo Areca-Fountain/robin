@@ -9,8 +9,18 @@ import type { ReadyFormat } from "@/components/dashboard/BulkIssueSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AI_FIELD,
+  AiHero,
+  ChainStepper,
+  Field,
+  LoadingCards,
+  Notice,
+  StepCard,
+  SuccessBadge,
+  Thinking,
+  ToggleRow,
+} from "@/components/dashboard/ai-ui";
 import { sha256Hex } from "@/lib/hash";
 import { generateLetterPdf } from "@/lib/letter-pdf";
 import { formatDateOnly, renderTemplate, todayIso } from "@/lib/letter-format";
@@ -330,201 +340,170 @@ export default function GenerateWithRobinAiPage() {
   const freeLimitReached = me.company.subscriptionPlan === "Free" && me.stats.letters >= 5;
 
   if (mode === "single" && step === "done" && issued) {
+    const rows = [
+      { label: "Verification link (also in the QR code)", value: issued.verifyUrl, href: issued.verifyUrl },
+      { label: "Cardano transaction", value: issued.txHash, href: `https://preprod.cardanoscan.io/transaction/${issued.txHash}` },
+      { label: "Letter fingerprint (SHA-256)", value: issued.letterHash, href: "" },
+    ];
     return (
-      <Card className="border-slate-200 shadow-lg">
-        <CardHeader className="space-y-2 text-center">
-          <div className="flex justify-center">
-            <Badge variant="outline" className="border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800">
-              Recorded on Cardano
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl font-bold text-slate-900">Letter issued</CardTitle>
-          <CardDescription>
+      <div className="mx-auto max-w-2xl">
+        <section className="ai-card vf-card-glow anim-rise relative p-6 text-center sm:p-8">
+          <SuccessBadge />
+          <span className="vf-fade mt-5 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800" style={{ animationDelay: "0.5s" }}>
+            Recorded on Cardano
+          </span>
+          <h1 className="vf-fade mt-3 text-3xl font-bold tracking-tight text-robin-navy" style={{ animationDelay: "0.6s" }}>
+            Letter issued
+          </h1>
+          <p className="vf-fade mt-1 text-sm text-slate-600" style={{ animationDelay: "0.7s" }}>
             The PDF for {issued.employeeName} was downloaded. If it did not start, use the button below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <a
-            href={issued.blobUrl}
-            download={issued.fileName}
-            className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-indigo-600 px-2.5 text-sm font-medium text-white hover:bg-indigo-700"
-          >
-            Download the PDF again
-          </a>
-          <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
-            Keep this exact file. If it is changed or created again, its fingerprint will not match the blockchain record.
           </p>
-          <div className="space-y-3 rounded-lg bg-slate-100 p-4">
-            <div>
-              <span className="mb-1 block text-slate-500">Verification link (also in the QR code)</span>
-              <a href={issued.verifyUrl} target="_blank" rel="noopener noreferrer" className="block break-all rounded border bg-white p-2 text-xs text-indigo-700 underline">
-                {issued.verifyUrl}
-              </a>
+
+          <div className="mt-6 space-y-4 text-left text-sm">
+            <a
+              href={issued.blobUrl}
+              download={issued.fileName}
+              className="ai-cta vf-fade inline-flex w-full items-center justify-center px-4 text-sm"
+              style={{ animationDelay: "0.8s" }}
+            >
+              Download the PDF again
+            </a>
+            <Notice tone="warn">
+              Keep this exact file. If it is changed or created again, its fingerprint will not match the blockchain record.
+            </Notice>
+            <div className="space-y-3 rounded-2xl border border-robin-blue/15 bg-robin-blue/5 p-4">
+              {rows.map((r, idx) => (
+                <div key={r.label} className="vf-row" style={{ "--i": idx + 6 } as React.CSSProperties}>
+                  <span className="mb-1 block text-xs font-medium text-slate-500">{r.label}</span>
+                  {r.href ? (
+                    <a href={r.href} target="_blank" rel="noopener noreferrer" className="block break-all rounded-xl border border-robin-navy/10 bg-white p-2.5 text-xs text-robin-blue transition-colors hover:border-robin-blue/40 hover:underline">
+                      {r.value}
+                    </a>
+                  ) : (
+                    <code className="block break-all rounded-xl border border-robin-navy/10 bg-white p-2.5 text-xs text-slate-700">{r.value}</code>
+                  )}
+                </div>
+              ))}
             </div>
-            <div>
-              <span className="mb-1 block text-slate-500">Cardano transaction</span>
-              <a href={`https://preprod.cardanoscan.io/transaction/${issued.txHash}`} target="_blank" rel="noopener noreferrer" className="block break-all rounded border bg-white p-2 text-xs text-indigo-700 underline">
-                {issued.txHash}
-              </a>
-            </div>
-            <div>
-              <span className="mb-1 block text-slate-500">Letter fingerprint (SHA-256)</span>
-              <code className="block break-all rounded border bg-white p-2 text-xs text-slate-700">{issued.letterHash}</code>
-            </div>
+            <Button variant="outline" className="h-11 w-full rounded-full border-robin-navy/20 text-robin-navy hover:bg-robin-blue/10" onClick={resetForNext}>
+              Generate another letter
+            </Button>
           </div>
-          <Button variant="outline" className="w-full" onClick={resetForNext}>
-            Generate another letter
-          </Button>
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     );
   }
 
+  const chainOrder = ["pdf", "sign", "confirm"];
+  const chainCurrent = step === "timeout" ? 2 : chainOrder.indexOf(step);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Generate with Robin AI</h1>
-          <p className="mt-1 text-slate-600">Issue service letters with a short AI-written sentence, single or in bulk.</p>
-        </div>
-        <div className="inline-flex self-start rounded-xl bg-slate-200/80 p-1">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setMode("single")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${mode === "single" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
-          >
-            Single Letter
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setMode("bulk")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${mode === "bulk" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
-          >
-            Bulk Generate {!isPremium && "(Premium)"}
-          </button>
-        </div>
-      </div>
+      <AiHero mode={mode} onMode={setMode} busy={busy} isPremium={isPremium} />
 
       {!me.company.verified && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <Notice tone="warn">
           Your company is not verified yet. You can issue letters, but scanners will see &quot;Not verified&quot; until
           Robin&apos;s team approves it.
-        </p>
+        </Notice>
       )}
 
       {formatsLoading ? (
-        <p className="text-sm text-slate-500">Loading formats…</p>
+        <LoadingCards />
       ) : formats.length === 0 ? (
-        <Card className="border-dashed border-slate-300">
-          <CardContent className="pt-4 text-sm text-slate-700">
-            You have no ready formats yet. Go to{" "}
-            <Link href="/dashboard/formats" className="text-indigo-700 underline">
-              Manage Formats
-            </Link>
-            , create one and press <strong>Generate</strong>.
-          </CardContent>
-        </Card>
+        <section className="ai-card anim-rise border-dashed p-6 text-sm text-slate-700">
+          You have no ready formats yet. Go to{" "}
+          <Link href="/dashboard/formats" className="font-medium text-robin-blue underline">
+            Manage Formats
+          </Link>
+          , create one and press <strong>Generate</strong>.
+        </section>
       ) : mode === "bulk" ? (
         isPremium ? (
-          <AiBulkSection
-            companyName={me.company.name}
-            letterheads={letterheads}
-            formats={formats}
-            walletAddress={walletAddress}
-            connecting={connecting}
-            connectError={connectError}
-            onConnectWallet={handleConnect}
-            getFreshLaceWallet={getFreshLaceWallet}
-            authFetch={authFetch}
-            onRefreshDashboard={refresh}
-          />
+          <div key="bulk" className="vf-fade">
+            <AiBulkSection
+              companyName={me.company.name}
+              letterheads={letterheads}
+              formats={formats}
+              walletAddress={walletAddress}
+              connecting={connecting}
+              connectError={connectError}
+              onConnectWallet={handleConnect}
+              getFreshLaceWallet={getFreshLaceWallet}
+              authFetch={authFetch}
+              onRefreshDashboard={refresh}
+            />
+          </div>
         ) : (
-          <Card className="border-indigo-200 bg-white shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-lg">Bulk generation is a Premium feature</CardTitle>
-              <CardDescription>
-                Upload an Excel sheet and let Robin AI write and record all your letters at once. Upgrade to Premium ($10/month).
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/dashboard/subscription">
-                <Button className="bg-indigo-600 hover:bg-indigo-700">Upgrade to Premium</Button>
-              </Link>
-            </CardContent>
-          </Card>
+          <section className="ai-card anim-rise relative overflow-hidden p-6 sm:p-8">
+            <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-sky-300/30 blur-3xl" />
+            <h2 className="text-xl font-semibold text-robin-navy">Bulk generation is a Premium feature</h2>
+            <p className="mt-1 max-w-xl text-sm text-slate-600">
+              Upload an Excel sheet and let Robin AI write and record all your letters at once. Upgrade to Premium ($10/month).
+            </p>
+            <Link href="/dashboard/subscription" className="ai-cta mt-5 inline-flex items-center px-6 text-sm">
+              Upgrade to Premium
+            </Link>
+          </section>
         )
       ) : freeLimitReached ? (
-        <Card className="border-red-200 bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg text-red-800">Free Plan Limit Reached (5/5 Letters)</CardTitle>
-            <CardDescription>Upgrade to Premium ($10/month) to issue unlimited service letters.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/dashboard/subscription">
-              <Button className="bg-indigo-600 hover:bg-indigo-700">Upgrade to Premium</Button>
-            </Link>
-          </CardContent>
-        </Card>
+        <section className="ai-card anim-rise relative overflow-hidden p-6 sm:p-8">
+          <h2 className="text-xl font-semibold text-red-800">Free Plan Limit Reached (5/5 Letters)</h2>
+          <p className="mt-1 text-sm text-slate-600">Upgrade to Premium ($10/month) to issue unlimited service letters.</p>
+          <Link href="/dashboard/subscription" className="ai-cta mt-5 inline-flex items-center px-6 text-sm">
+            Upgrade to Premium
+          </Link>
+        </section>
       ) : (
         <>
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-lg">1. Company wallet</CardTitle>
-              <CardDescription>Letters are signed with the wallet your company registered with.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+          <StepCard
+            n={1}
+            title="Company wallet"
+            description="Letters are signed with the wallet your company registered with."
+            done={!!walletAddress}
+            delay={60}
+          >
+            <div className="space-y-3">
               {walletAddress ? (
-                <div className="space-y-1 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm">
-                  <Badge className="bg-emerald-600 text-white">Wallet connected</Badge>
+                <div className="ai-pop-in space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">
+                    <span className="vf-halo size-2 rounded-full bg-white" aria-hidden />
+                    Wallet connected
+                  </span>
                   <code className="block break-all text-xs text-slate-600">{walletAddress}</code>
                 </div>
               ) : (
-                <Button type="button" onClick={handleConnect} disabled={connecting} className="bg-indigo-600 hover:bg-indigo-700">
-                  {connecting ? "Connecting…" : "Connect Lace wallet"}
+                <Button type="button" onClick={handleConnect} disabled={connecting} className="ai-cta px-6">
+                  {connecting ? <Thinking text="Connecting" /> : "Connect Lace wallet"}
                 </Button>
               )}
-              {connectError && (
-                <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-                  {connectError}
-                </p>
-              )}
-            </CardContent>
-          </Card>
+              {connectError && <Notice tone="error">{connectError}</Notice>}
+            </div>
+          </StepCard>
 
-          <form onSubmit={handleGenerate}>
-            <Card className="border-slate-200 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg">2. Letter details</CardTitle>
-                <CardDescription>Use English letters only.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+          <form onSubmit={handleGenerate} className="space-y-6">
+            <StepCard n={2} title="Letter details" description="Use English letters only." done={previewReady} delay={140}>
+              <div className="space-y-4">
                 <fieldset disabled={busy || generating} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="aiFormat">Format *</Label>
-                      <select
-                        id="aiFormat"
-                        value={formatId}
-                        onChange={(e) => setFormatId(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
+                      <select id="aiFormat" value={formatId} onChange={(e) => setFormatId(e.target.value)} className={`${AI_FIELD} w-full`}>
                         {formats.map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
                           </option>
                         ))}
                       </select>
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="aiLetterhead">Company Letterhead</Label>
                       <select
                         id="aiLetterhead"
                         value={activeLetterhead?.id ?? "none"}
                         onChange={(e) => setSelectedLetterheadId(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className={`${AI_FIELD} w-full`}
                       >
                         {letterheads.map((lh) => (
                           <option key={lh.id} value={lh.id}>
@@ -533,42 +512,35 @@ export default function GenerateWithRobinAiPage() {
                         ))}
                         <option value="none">Default Robin Header (No Letterhead)</option>
                       </select>
-                    </div>
+                    </Field>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="aiName">Employee name *</Label>
-                      <Input id="aiName" value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} maxLength={120} required />
-                    </div>
-                    <div className="space-y-1.5">
+                      <Input id="aiName" className={AI_FIELD} value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} maxLength={120} required />
+                    </Field>
+                    <Field>
                       <Label htmlFor="aiNic">NIC number (optional)</Label>
-                      <Input id="aiNic" value={nic} onChange={(e) => setNic(e.target.value)} maxLength={20} />
-                    </div>
+                      <Input id="aiNic" className={AI_FIELD} value={nic} onChange={(e) => setNic(e.target.value)} maxLength={20} />
+                    </Field>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <Field>
                     <Label htmlFor="aiPosition">Designation / position *</Label>
-                    <Input id="aiPosition" value={position} onChange={(e) => setPosition(e.target.value)} maxLength={120} placeholder="e.g. HR Manager" required />
-                    <p className="text-xs text-slate-500">
-                      Robin AI adds a short sentence about this designation to the letter.
-                    </p>
-                  </div>
+                    <Input id="aiPosition" className={AI_FIELD} value={position} onChange={(e) => setPosition(e.target.value)} maxLength={120} placeholder="e.g. HR Manager" required />
+                    <p className="text-xs text-slate-500">Robin AI adds a short sentence about this designation to the letter.</p>
+                  </Field>
 
                   {willUseAi && (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-1.5">
+                    <div className="ai-pop-in grid gap-4 rounded-2xl border border-robin-blue/20 bg-robin-blue/5 p-4 sm:grid-cols-2">
+                      <Field>
                         <Label htmlFor="aiDuty">Key duty to highlight (optional)</Label>
-                        <Input id="aiDuty" value={keyDuty} onChange={(e) => setKeyDuty(e.target.value)} maxLength={100} placeholder="e.g. leading the recruitment team" />
-                      </div>
-                      <div className="space-y-1.5">
+                        <Input id="aiDuty" className={AI_FIELD} value={keyDuty} onChange={(e) => setKeyDuty(e.target.value)} maxLength={100} placeholder="e.g. leading the recruitment team" />
+                      </Field>
+                      <Field>
                         <Label htmlFor="aiPerf">Performance (optional)</Label>
-                        <select
-                          id="aiPerf"
-                          value={performance}
-                          onChange={(e) => setPerformance(e.target.value)}
-                          className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                        >
+                        <select id="aiPerf" value={performance} onChange={(e) => setPerformance(e.target.value)} className={`${AI_FIELD} w-full`}>
                           <option value="">Do not mention</option>
                           {PERFORMANCE_LEVELS.map((p) => (
                             <option key={p} value={p}>
@@ -576,54 +548,57 @@ export default function GenerateWithRobinAiPage() {
                             </option>
                           ))}
                         </select>
-                      </div>
+                      </Field>
                     </div>
                   )}
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
+                    <Field>
                       <Label htmlFor="aiStart">Start date *</Label>
-                      <Input id="aiStart" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
+                      <Input id="aiStart" className={AI_FIELD} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                    </Field>
+                    <Field>
                       <Label htmlFor="aiEnd">End date</Label>
-                      <Input id="aiEnd" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={stillEmployed} />
-                    </div>
+                      <Input id="aiEnd" className={AI_FIELD} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={stillEmployed} />
+                    </Field>
                   </div>
 
-                  <label className="flex items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" checked={stillEmployed} onChange={(e) => setStillEmployed(e.target.checked)} />
+                  <ToggleRow checked={stillEmployed} onChange={setStillEmployed}>
                     The employee is still working here
-                  </label>
+                  </ToggleRow>
                 </fieldset>
 
-                <Button type="submit" disabled={busy || generating || !format} className="w-full bg-indigo-600 hover:bg-indigo-700">
-                  {generating ? "Robin AI is writing…" : willUseAi ? "Generate with Robin AI" : "Generate preview"}
+                <Button
+                  type="submit"
+                  disabled={busy || generating || !format}
+                  className={`ai-cta w-full ${generating ? "ai-cta--busy" : ""}`}
+                >
+                  {generating ? <Thinking text="Robin AI is writing" /> : willUseAi ? "Generate with Robin AI" : "Generate preview"}
                 </Button>
 
-                {errorMsg && (
-                  <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-                    {errorMsg}
-                  </p>
-                )}
+                {errorMsg && <Notice tone="error">{errorMsg}</Notice>}
 
                 {previewReady && (
-                  <div className="space-y-3">
-                    <p className="text-sm font-medium text-slate-700">Letter preview</p>
-                    <div className="whitespace-pre-line rounded-lg border bg-white p-4 text-sm text-slate-800">{baseText}</div>
+                  <div className="space-y-4">
+                    <p className="text-sm font-medium text-robin-navy">Letter preview</p>
+                    <div className="ai-paper whitespace-pre-line p-5 text-sm leading-relaxed text-slate-800">{baseText}</div>
 
                     {willUseAi && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="aiLine">Robin AI sentence (you can edit it)</Label>
-                        <textarea
-                          id="aiLine"
-                          value={aiLine}
-                          onChange={(e) => setAiLine(e.target.value.slice(0, AI_MAX_LINE_CHARS))}
-                          disabled={busy}
-                          rows={3}
-                          placeholder="Robin AI did not return a sentence. You can type one or leave this empty."
-                          className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                        />
+                      <div className="ai-pop-in space-y-1.5" style={{ animationDelay: "0.25s" }}>
+                        <Label htmlFor="aiLine" className="inline-flex items-center gap-1.5">
+                          Robin AI sentence (you can edit it)
+                        </Label>
+                        <div className="vp-card rounded-[0.9rem]" data-on="true">
+                          <textarea
+                            id="aiLine"
+                            value={aiLine}
+                            onChange={(e) => setAiLine(e.target.value.slice(0, AI_MAX_LINE_CHARS))}
+                            disabled={busy}
+                            rows={3}
+                            placeholder="Robin AI did not return a sentence. You can type one or leave this empty."
+                            className={`${AI_FIELD} ai-field--area w-full`}
+                          />
+                        </div>
                         <p className="text-xs text-slate-500">
                           AI text can be wrong. Please read it before you issue the letter. {aiLine.length}/{AI_MAX_LINE_CHARS}
                         </p>
@@ -635,24 +610,21 @@ export default function GenerateWithRobinAiPage() {
                     </p>
                   </div>
                 )}
+              </div>
+            </StepCard>
 
-                {(busy || step === "timeout") && (
-                  <ol className="space-y-2 rounded-lg bg-slate-100 p-4 text-sm">
-                    {STEPS.map((s, i) => {
-                      const order = ["pdf", "sign", "confirm"];
-                      const current = step === "timeout" ? 2 : order.indexOf(step);
-                      const state = i < current ? "done" : i === current ? "active" : "todo";
-                      return (
-                        <li key={s.key} className={state === "done" ? "text-emerald-700" : state === "active" ? "font-semibold text-slate-900" : "text-slate-400"}>
-                          {state === "done" ? "✓" : state === "active" ? "…" : "○"} {s.label}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
+            <StepCard
+              n={3}
+              title="Record on Cardano"
+              description="One approval in Lace and the letter is on the blockchain."
+              done={false}
+              delay={220}
+            >
+              <div className="space-y-4">
+                {(busy || step === "timeout") && <ChainStepper steps={STEPS} current={chainCurrent} />}
 
                 {step === "timeout" && pending ? (
-                  <Button type="button" className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={() => void confirm(pending)}>
+                  <Button type="button" className="ai-cta w-full" onClick={() => void confirm(pending)}>
                     Check again
                   </Button>
                 ) : (
@@ -660,17 +632,17 @@ export default function GenerateWithRobinAiPage() {
                     type="button"
                     onClick={handleRecord}
                     disabled={busy || generating || !walletAddress || !previewReady}
-                    className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="ai-cta ai-cta--go w-full"
                   >
-                    {busy ? "Working…" : "Generate PDF and Record on Cardano"}
+                    {busy ? <Thinking text="Working" /> : "Generate PDF and Record on Cardano"}
                   </Button>
                 )}
                 <p className="text-xs text-slate-500">
                   Lace will ask you to approve one small transaction (about 2 test ADA that stays locked in the Robin contract
                   and comes back if you revoke the letter, plus a network fee of under 0.3 ADA).
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+            </StepCard>
           </form>
         </>
       )}

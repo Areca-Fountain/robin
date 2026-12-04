@@ -1,16 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Building2, KeyRound, Mail, Pencil, Save, Settings, ShieldAlert, Trash2, UserPlus, Wallet } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useCompany, type Me } from "@/components/dashboard/CompanyProvider";
 import WalletSetupCard from "@/components/dashboard/WalletSetupCard";
 import { uploadDocument } from "@/lib/documents-client";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PrivateLettersPromo } from "@/components/dashboard/PrivateLettersCard";
+import {
+  AI_FIELD,
+  AI_OUTLINE,
+  Field,
+  Notice,
+  PageHero,
+  StatusPill,
+  Thinking,
+} from "@/components/dashboard/ai-ui";
+import {
+  Collapse,
+  InfoTile,
+  Modal,
+  PasswordField,
+  SettingsSection,
+  StrengthMeter,
+} from "@/components/dashboard/settings-ui";
+import { cn } from "@/lib/utils";
 
 interface Member {
   id: string;
@@ -120,211 +137,199 @@ function CompanyProfileSection({
     }
   }
 
+  const statusTone = isVerified ? "ok" : me.company.status === "Rejected" ? "bad" : "wait";
+  const lock = cn(AI_FIELD, !isEditing && "st-locked");
+  const locked = !isEditing || savingProfile;
+
   return (
     <>
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <CardTitle className="text-lg">Company Business Profile</CardTitle>
-                <Badge
-                  className={
-                    isVerified
-                      ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                      : me.company.status === "Rejected"
-                      ? "bg-red-100 text-red-800 border-red-300"
-                      : "bg-amber-100 text-amber-800 border-amber-300"
-                  }
-                >
-                  {me.company.status}
-                </Badge>
-              </div>
-              <CardDescription>
-                {isEditing
-                  ? "Edit mode unlocked. Saving these changes will set your verification status to Pending for admin re-verification."
-                  : "Official legal business details registered on Robin. Click Edit Business Profile to update details or upload a new BR."}
-              </CardDescription>
-            </div>
-
-            {!isEditing && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleStartEditClick}
-                className="shrink-0 border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800 font-medium"
-              >
-                Edit Business Profile
-              </Button>
-            )}
+      <SettingsSection
+        icon={Building2}
+        title="Company Business Profile"
+        badge={<StatusPill tone={statusTone}>{me.company.status}</StatusPill>}
+        description={
+          isEditing
+            ? "Edit mode unlocked. Saving these changes will set your verification status to Pending for admin re-verification."
+            : "Official legal business details registered on Robin. Click Edit Business Profile to update details or upload a new BR."
+        }
+        delay={90}
+        className={isEditing ? "st-unlock" : undefined}
+        action={
+          !isEditing && (
+            <Button type="button" variant="outline" onClick={handleStartEditClick} className={AI_OUTLINE}>
+              <Pencil className="size-4" aria-hidden />
+              Edit Business Profile
+            </Button>
+          )
+        }
+      >
+        <Collapse open={isEditing}>
+          <div className="pb-5">
+            <Notice tone="warn">
+              <strong>Re-Verification Notice:</strong> Once you save these edits, your company verification status
+              will change to <strong>Pending</strong> until Robin&apos;s Admin team verifies the updated details and
+              BR document.
+            </Notice>
           </div>
-        </CardHeader>
+        </Collapse>
 
-        <CardContent>
-          {isEditing && (
-            <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900">
-              <strong>Re-Verification Notice:</strong> Once you save these edits, your company verification status will change to{" "}
-              <strong>Pending</strong> until Robin&apos;s Admin team verifies the updated details and BR document.
-            </div>
-          )}
-
-          <form onSubmit={handleSaveCompanyProfile} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+        <form onSubmit={handleSaveCompanyProfile} className="space-y-4">
+          <fieldset disabled={savingProfile} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field>
                 <Label htmlFor="settingsCompanyName">Legal Company Name *</Label>
                 <Input
                   id="settingsCompanyName"
+                  className={lock}
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  disabled={!isEditing || savingProfile}
+                  disabled={locked}
                   required
                 />
-              </div>
-              <div className="space-y-1.5">
+              </Field>
+              <Field>
                 <Label htmlFor="settingsBrNumber">BR / ROC Number *</Label>
                 <Input
                   id="settingsBrNumber"
+                  className={lock}
                   value={brNumber}
                   onChange={(e) => setBrNumber(e.target.value)}
-                  disabled={!isEditing || savingProfile}
+                  disabled={locked}
                   required
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="space-y-1.5">
+            <Field>
               <Label htmlFor="settingsOfficeAddress">Registered Office Address *</Label>
               <Input
                 id="settingsOfficeAddress"
+                className={lock}
                 placeholder="e.g. No. 45, Galle Road, Colombo 03"
                 value={officeAddress}
                 onChange={(e) => setOfficeAddress(e.target.value)}
-                disabled={!isEditing || savingProfile}
+                disabled={locked}
                 required
               />
-            </div>
+            </Field>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field>
                 <Label htmlFor="settingsContactNumber">Company Contact Number *</Label>
                 <Input
                   id="settingsContactNumber"
                   type="tel"
+                  className={lock}
                   placeholder="e.g. +94 11 234 5678"
                   value={contactNumber}
                   onChange={(e) => setContactNumber(e.target.value)}
-                  disabled={!isEditing || savingProfile}
+                  disabled={locked}
                   required
                 />
-              </div>
-              <div className="space-y-1.5">
+              </Field>
+              <Field>
                 <Label htmlFor="settingsPrimaryEmail">Primary Login Email *</Label>
                 <Input
                   id="settingsPrimaryEmail"
                   type="email"
+                  className={lock}
                   value={primaryEmail}
                   onChange={(e) => setPrimaryEmail(e.target.value)}
-                  disabled={!isEditing || savingProfile}
+                  disabled={locked}
                   required
                 />
-              </div>
+              </Field>
             </div>
+          </fieldset>
 
-            {isEditing && (
-              <div className="space-y-1.5 pt-1">
+          <Collapse open={isEditing}>
+            <div className="px-1 pb-1 pt-1">
+              <Field>
                 <Label htmlFor="settingsBrFile">
                   Upload Business Registration (BR / ROC) Document (PDF / Image)
                 </Label>
                 <Input
                   id="settingsBrFile"
                   type="file"
+                  className={cn(AI_FIELD, "st-file")}
                   accept=".pdf,.png,.jpg,.jpeg"
                   disabled={savingProfile}
                   onChange={(e) => setBrFile(e.target.files?.[0] || null)}
                 />
                 <p className="text-xs text-slate-500">
-                  Upload your updated BR certificate for admin verification (leave empty only if keeping the previously uploaded BR).
+                  Upload your updated BR certificate for admin verification (leave empty only if keeping the
+                  previously uploaded BR).
                 </p>
-              </div>
-            )}
+              </Field>
+            </div>
+          </Collapse>
 
-            {profileFeedback && (
-              <p
-                className={`rounded-lg border px-4 py-2.5 text-sm ${
-                  profileFeedback.type === "success"
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-red-300 bg-red-50 text-red-800"
-                }`}
-              >
-                {profileFeedback.text}
-              </p>
-            )}
+          {profileFeedback && (
+            <Notice tone={profileFeedback.type === "success" ? "ok" : "error"}>{profileFeedback.text}</Notice>
+          )}
 
-            {isEditing && (
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+          <Collapse open={isEditing}>
+            <div className="p-1">
+              <div className="flex flex-wrap items-center gap-3">
                 <Button
                   type="submit"
                   disabled={savingProfile}
-                  className="bg-indigo-600 hover:bg-indigo-700"
+                  className={`ai-cta ai-cta--go px-6 ${savingProfile ? "ai-cta--busy" : ""}`}
                 >
-                  {savingProfile ? "Saving & Submitting for Review..." : "Save & Submit for Verification"}
+                  {savingProfile ? (
+                    <Thinking text="Saving & submitting for review" />
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      <Save className="size-4" aria-hidden />
+                      Save &amp; Submit for Verification
+                    </span>
+                  )}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   disabled={savingProfile}
                   onClick={handleCancelEdit}
+                  className={AI_OUTLINE}
                 >
                   Cancel
                 </Button>
               </div>
-            )}
-          </form>
-        </CardContent>
-      </Card>
+            </div>
+          </Collapse>
+        </form>
+      </SettingsSection>
 
       {/* Re-Verification Warning Modal */}
       {showWarningModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-amber-200">
-            <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-lg shrink-0">
-                !
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-lg font-bold text-slate-900">
-                  Re-Verification Required Warning
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  If you edit your company profile details (Legal Company Name, BR Number, Primary Login Email, Address, or Contact),{" "}
-                  <strong>
-                    your company account will need to be verified again, and your verification status will change to Pending.
-                  </strong>
-                </p>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  You will also be able to upload an updated Business Registration (BR) document for Robin&apos;s Admin team to review.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2.5 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowWarningModal(false)}
-              >
+        <Modal
+          icon={ShieldAlert}
+          title="Re-Verification Required Warning"
+          onClose={() => setShowWarningModal(false)}
+          actions={
+            <>
+              <Button type="button" variant="outline" className={AI_OUTLINE} onClick={() => setShowWarningModal(false)}>
                 Cancel
               </Button>
-              <Button
-                type="button"
-                className="bg-amber-600 hover:bg-amber-700 text-white"
-                onClick={handleAcceptWarning}
-              >
+              <Button type="button" className="ai-cta ai-cta--sm" onClick={handleAcceptWarning}>
                 OK, Proceed to Edit
               </Button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p className="text-sm leading-relaxed text-slate-600">
+            If you edit your company profile details (Legal Company Name, BR Number, Primary Login Email, Address, or
+            Contact),{" "}
+            <strong className="text-robin-navy">
+              your company account will need to be verified again, and your verification status will change to
+              Pending.
+            </strong>
+          </p>
+          <p className="text-xs leading-relaxed text-slate-500">
+            You will also be able to upload an updated Business Registration (BR) document for Robin&apos;s Admin team
+            to review.
+          </p>
+        </Modal>
       )}
     </>
   );
@@ -462,10 +467,11 @@ export default function DashboardSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Account Settings</h1>
-        <p className="mt-1 text-slate-600">Only the primary and secondary accounts can see this page.</p>
-      </div>
+      <PageHero
+        icon={Settings}
+        title="Account Settings"
+        subtitle="Only the primary and secondary accounts can see this page."
+      />
 
       {/* Company Legal & Contact Details Card with Warning-Gated Edit */}
       <CompanyProfileSection
@@ -476,138 +482,147 @@ export default function DashboardSettingsPage() {
         signOut={signOut}
       />
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Primary account &amp; Cardano Wallet</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div>
-            <p className="text-slate-500">Company</p>
-            <p className="font-medium text-slate-900">{me.company.name}</p>
-          </div>
-          <div>
-            <p className="text-slate-500">Primary email</p>
-            <p className="break-all font-medium text-slate-900">{me.company.primaryEmail}</p>
+      <SettingsSection icon={Wallet} title="Primary account & Cardano Wallet" delay={180}>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <InfoTile label="Company" value={me.company.name} />
+            <InfoTile label="Primary email" value={me.company.primaryEmail} />
           </div>
           <WalletSetupCard />
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Change Password</CardTitle>
-          <CardDescription>
-            Update the password for your company login ({me.email}).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleChangePassword} className="space-y-4 max-w-xl">
-            <div className="space-y-1.5">
-              <Label htmlFor="compCurrentPass">
-                Current Password{" "}
-                <span className="text-xs font-normal text-slate-400">
-                  (leave blank if setting a password for the first time)
-                </span>
-              </Label>
-              <Input
-                id="compCurrentPass"
-                type="password"
-                placeholder="Enter current password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                autoComplete="current-password"
+      <SettingsSection
+        icon={KeyRound}
+        title="Change Password"
+        description={`Update the password for your company login (${me.email}).`}
+        delay={270}
+      >
+        <form onSubmit={handleChangePassword} className="max-w-xl space-y-4">
+          <fieldset disabled={updatingPassword} className="space-y-4">
+            <PasswordField
+              id="compCurrentPass"
+              label="Current Password"
+              hint="(leave blank if setting a password for the first time)"
+              placeholder="Enter current password"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              autoComplete="current-password"
+            />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <PasswordField
+                id="compNewPass"
+                label="New Password *"
+                placeholder="Min 6 characters"
+                value={newPassword}
+                onChange={setNewPassword}
+                autoComplete="new-password"
+                required
+              />
+              <PasswordField
+                id="compConfPass"
+                label="Confirm New Password *"
+                placeholder="Re-enter new password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                autoComplete="new-password"
+                required
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="compNewPass">New Password *</Label>
-                <Input
-                  id="compNewPass"
-                  type="password"
-                  placeholder="Min 6 characters"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="compConfPass">Confirm New Password *</Label>
-                <Input
-                  id="compConfPass"
-                  type="password"
-                  placeholder="Re-enter new password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-              </div>
-            </div>
+            <StrengthMeter password={newPassword} />
+          </fieldset>
 
-            {passwordFeedback && (
-              <p
-                className={`rounded-lg border px-4 py-2.5 text-sm ${
-                  passwordFeedback.type === "success"
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-red-300 bg-red-50 text-red-800"
-                }`}
-              >
-                {passwordFeedback.text}
-              </p>
+          {passwordFeedback && (
+            <Notice tone={passwordFeedback.type === "success" ? "ok" : "error"}>{passwordFeedback.text}</Notice>
+          )}
+
+          <Button
+            type="submit"
+            disabled={updatingPassword}
+            className={`ai-cta px-6 ${updatingPassword ? "ai-cta--busy" : ""}`}
+          >
+            {updatingPassword ? (
+              <Thinking text="Updating password" />
+            ) : (
+              <span className="inline-flex items-center gap-2">
+                <KeyRound className="size-4" aria-hidden />
+                Update Password
+              </span>
             )}
+          </Button>
+        </form>
+      </SettingsSection>
 
-            <Button
-              type="submit"
-              disabled={updatingPassword}
-              className="bg-indigo-600 hover:bg-indigo-700"
-            >
-              {updatingPassword ? "Updating Password..." : "Update Password"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <div className="anim-rise" style={{ "--delay": "360ms" } as React.CSSProperties}>
+        <PrivateLettersPromo variant="settings" />
+      </div>
 
-      <PrivateLettersPromo variant="settings" />
-
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Secondary Gmail account</CardTitle>
-          <CardDescription>
-            A backup Google account with the same access as the primary one. Only one is allowed.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <SettingsSection
+        icon={Mail}
+        title="Secondary Gmail account"
+        description="A backup Google account with the same access as the primary one. Only one is allowed."
+        delay={450}
+      >
+        <div className="space-y-4">
           {secondary ? (
-            <div className="flex items-center justify-between gap-3">
-              <span className="break-all text-sm text-slate-900">{secondary.email}</span>
+            <div className="api-row vf-fade flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-robin-navy/10 bg-white p-3 pr-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-robin-navy to-robin-blue text-sm font-bold text-white">
+                  {secondary.email.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="break-all text-sm font-semibold text-robin-navy">{secondary.email}</p>
+                  <div className="mt-1">
+                    <StatusPill tone="ok">Backup active</StatusPill>
+                  </div>
+                </div>
+              </div>
               {isPrimary && (
-                <Button size="sm" variant="destructive" disabled={busy} onClick={() => void call({ action: "remove", id: secondary.id })}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void call({ action: "remove", id: secondary.id })}
+                  className={`${AI_OUTLINE} border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700`}
+                >
+                  <Trash2 className="size-4" aria-hidden />
                   Remove
                 </Button>
               )}
             </div>
           ) : isPrimary ? (
             <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-3">
-              <div className="min-w-60 flex-1 space-y-1.5">
+              <Field className="min-w-60 flex-1">
                 <Label htmlFor="secondary">Gmail address</Label>
-                <Input id="secondary" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="backup@gmail.com" required />
-              </div>
-              <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700">
-                {busy ? "Adding…" : "Add"}
+                <Input
+                  id="secondary"
+                  type="email"
+                  className={AI_FIELD}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="backup@gmail.com"
+                  required
+                />
+              </Field>
+              <Button type="submit" disabled={busy} className={`ai-cta px-6 ${busy ? "ai-cta--busy" : ""}`}>
+                {busy ? (
+                  <Thinking text="Adding" />
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <UserPlus className="size-4" aria-hidden />
+                    Add
+                  </span>
+                )}
               </Button>
             </form>
           ) : (
             <p className="text-sm text-slate-500">No secondary account set.</p>
           )}
-          {error && (
-            <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          {error && <Notice tone="error">{error}</Notice>}
+        </div>
+      </SettingsSection>
     </div>
   );
 }

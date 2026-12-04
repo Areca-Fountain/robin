@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { AI_CARD, AI_FIELD, SuccessBadge, Thinking } from "@/components/dashboard/ai-ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ReadyFormat } from "@/components/dashboard/BulkIssueSection";
 import { sha256Hex } from "@/lib/hash";
@@ -362,8 +363,9 @@ export function AiBulkSection({
 
   if (phase === "done") {
     return (
-      <Card className="border-slate-200 shadow-lg">
+      <Card className={`${AI_CARD} vf-card-glow`}>
         <CardHeader className="space-y-2 text-center">
+          <SuccessBadge />
           <div className="flex justify-center">
             <Badge variant="outline" className="border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800">
               Recorded on Cardano
@@ -376,7 +378,7 @@ export function AiBulkSection({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <Button className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={() => triggerDownload(zipUrl, `robin-ai-service-letters-${todayIso()}.zip`)}>
+          <Button className="ai-cta w-full" onClick={() => triggerDownload(zipUrl, `robin-ai-service-letters-${todayIso()}.zip`)}>
             Download the ZIP again
           </Button>
           <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
@@ -394,7 +396,7 @@ export function AiBulkSection({
               href={`https://preprod.cardanoscan.io/transaction/${txHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="block break-all rounded border bg-white p-2 text-xs text-indigo-700 underline"
+              className="block break-all rounded border bg-white p-2 text-xs text-robin-blue hover:underline"
             >
               {txHash}
             </a>
@@ -409,7 +411,7 @@ export function AiBulkSection({
 
   return (
     <div className="space-y-6">
-      <Card className="border-slate-200 shadow-sm">
+      <Card className={AI_CARD}>
         <CardHeader>
           <CardTitle className="text-lg">1. Format, Letterhead and Excel sheet</CardTitle>
           <CardDescription>
@@ -425,7 +427,7 @@ export function AiBulkSection({
                 value={format?.id ?? ""}
                 disabled={working}
                 onChange={(e) => setFormatId(e.target.value)}
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={`${AI_FIELD} w-full`}
               >
                 {formats.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -442,7 +444,7 @@ export function AiBulkSection({
                 value={activeLetterhead?.id ?? "none"}
                 disabled={working}
                 onChange={(e) => setSelectedLetterheadId(e.target.value)}
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={`${AI_FIELD} w-full`}
               >
                 {letterheads.map((lh) => (
                   <option key={lh.id} value={lh.id}>
@@ -454,7 +456,7 @@ export function AiBulkSection({
             </div>
           </div>
 
-          <Button type="button" variant="outline" onClick={handleDownloadTemplate} disabled={!format} className="border-indigo-300 text-indigo-700 hover:bg-indigo-50">
+          <Button type="button" variant="outline" onClick={handleDownloadTemplate} disabled={!format} className="rounded-full border-robin-blue/40 text-robin-navy hover:bg-robin-blue/10">
             ↓ Download Excel Template (.xlsx)
           </Button>
 
@@ -476,16 +478,16 @@ export function AiBulkSection({
         </CardContent>
       </Card>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card className={AI_CARD}>
         <CardHeader>
           <CardTitle className="text-lg">2. Generate with Robin AI</CardTitle>
           <CardDescription>No previews for bulk letters. You will see &quot;Completed&quot; when it is ready.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {phase === "generating" && <p className="text-sm font-medium text-indigo-700">{progress || "Generating…"}</p>}
+          {phase === "generating" && <p className="vf-fade text-sm font-medium text-robin-blue">{progress || "Generating…"}</p>}
 
           {generated && (
-            <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+            <p className="vf-fade rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
               ✓ Generate Complete. {rows.length} letters are ready.
             </p>
           )}
@@ -494,14 +496,14 @@ export function AiBulkSection({
             type="button"
             onClick={handleGenerate}
             disabled={rows.length === 0 || working || generated}
-            className="w-full bg-indigo-600 hover:bg-indigo-700"
+            className={`ai-cta w-full ${phase === "generating" ? "ai-cta--busy" : ""}`}
           >
-            {phase === "generating" ? "Generating…" : generated ? "Completed" : "Generate"}
+            {phase === "generating" ? <Thinking text="Robin AI is generating" /> : generated ? "Completed" : "Generate"}
           </Button>
         </CardContent>
       </Card>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card className={AI_CARD}>
         <CardHeader>
           <CardTitle className="text-lg">3. Company wallet and Cardano</CardTitle>
           <CardDescription>One click creates every PDF, one Lace approval records them all.</CardDescription>
@@ -513,7 +515,7 @@ export function AiBulkSection({
               <code className="block break-all text-xs text-slate-600">{walletAddress}</code>
             </div>
           ) : (
-            <Button type="button" onClick={onConnectWallet} disabled={connecting} className="bg-indigo-600 hover:bg-indigo-700">
+            <Button type="button" onClick={onConnectWallet} disabled={connecting} className="ai-cta px-6">
               {connecting ? "Connecting…" : "Connect Lace wallet"}
             </Button>
           )}
@@ -538,7 +540,7 @@ export function AiBulkSection({
           )}
 
           {phase === "timeout" && pending ? (
-            <Button type="button" className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={() => void confirmAndFinish(pending.built, pending.txHash)}>
+            <Button type="button" className="ai-cta w-full" onClick={() => void confirmAndFinish(pending.built, pending.txHash)}>
               Check again
             </Button>
           ) : (

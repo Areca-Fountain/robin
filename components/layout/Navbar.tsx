@@ -279,6 +279,10 @@ export default function Navbar() {
     </>
   );
 
+  // The company dashboard has its own sidebar + top bar (components/dashboard/DashboardShell.tsx).
+  // This is after every hook above on purpose: hooks must run on every render.
+  if (pathname.startsWith("/dashboard")) return null;
+
   return (
     <header
       className={`${

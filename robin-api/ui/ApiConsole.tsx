@@ -1,20 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import { Activity, BookOpen, KeyRound, Terminal } from "lucide-react";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
+import { PageHero, TabSwitch } from "@/components/dashboard/ai-ui";
 import ApiKeysPanel from "@/robin-api/ui/ApiKeysPanel";
 import UsagePanel from "@/robin-api/ui/UsagePanel";
 import QuickStartPanel from "@/robin-api/ui/QuickStartPanel";
 import PlaygroundPanel from "@/robin-api/ui/PlaygroundPanel";
 
 const TABS = [
-  { id: "keys", label: "API Keys" },
-  { id: "start", label: "Quick start" },
-  { id: "playground", label: "Playground" },
-  { id: "usage", label: "Usage" },
+  { id: "keys", label: "API Keys", icon: KeyRound },
+  { id: "start", label: "Quick start", icon: BookOpen },
+  { id: "playground", label: "Playground", icon: Terminal },
+  { id: "usage", label: "Usage", icon: Activity },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+const SUBTITLES: Record<TabId, string> = {
+  keys: "Let your own software (HR system, website, scripts) work with Robin without logging in.",
+  start: "Connect your own software to Robin in four steps.",
+  playground: "Try the API from your browser with one of your keys.",
+  usage: "What your software has been doing with the Robin API.",
+};
 
 /** The whole "API" page of the company dashboard */
 export default function ApiConsole() {
@@ -23,31 +32,31 @@ export default function ApiConsole() {
 
   if (!me) return null;
   // Team accounts only see the "not allowed" message from the keys panel
-  if (me.role === "team") return <ApiKeysPanel />;
+  if (me.role === "team") {
+    return (
+      <div className="space-y-6">
+        <PageHero icon={KeyRound} title="API Keys" subtitle={SUBTITLES.keys} />
+        <ApiKeysPanel />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-              tab === t.id ? "bg-indigo-600 text-white" : "text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <PageHero
+        icon={KeyRound}
+        title="API Keys"
+        subtitle={SUBTITLES[tab]}
+        actions={<TabSwitch tabs={[...TABS]} value={tab} onChange={setTab} label="API sections" />}
+      />
 
-      {tab === "keys" && <ApiKeysPanel />}
-      {tab === "start" && <QuickStartPanel />}
-      {tab === "playground" && <PlaygroundPanel />}
-      {tab === "usage" && <UsagePanel />}
+      {/* key= restarts the entrance animation each time the tab changes */}
+      <div key={tab} className="vf-fade">
+        {tab === "keys" && <ApiKeysPanel />}
+        {tab === "start" && <QuickStartPanel />}
+        {tab === "playground" && <PlaygroundPanel />}
+        {tab === "usage" && <UsagePanel />}
+      </div>
     </div>
   );
 }

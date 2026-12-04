@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { AI_CARD, AI_FIELD } from "@/components/dashboard/ai-ui";
 import { Separator } from "@/components/ui/separator";
 import {
   Card,
@@ -508,7 +509,7 @@ export function BulkIssueSection({
   return (
     <div className="space-y-6">
       {/* STEP 1: SELECT FORMAT, LETTERHEAD & CUSTOM EXTRA FIELDS */}
-      <Card className="border-slate-200 shadow-sm">
+      <Card className={AI_CARD}>
         <CardHeader>
           <CardTitle className="text-lg">
             1. Choose Format, Letterhead &amp; Extra Fields (Optional)
@@ -525,7 +526,7 @@ export function BulkIssueSection({
                 id="bulkFormat"
                 value={activeFormat?.id ?? ""}
                 onChange={(e) => setFormatId(e.target.value)}
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={`${AI_FIELD} w-full`}
               >
                 {formats.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -541,7 +542,7 @@ export function BulkIssueSection({
                 id="bulkLetterhead"
                 value={activeLetterhead?.id ?? "none"}
                 onChange={(e) => setSelectedLetterheadId(e.target.value)}
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={`${AI_FIELD} w-full`}
               >
                 {letterheads.map((lh) => (
                   <option key={lh.id} value={lh.id}>
@@ -591,7 +592,7 @@ export function BulkIssueSection({
                   <Badge
                     key={field.key}
                     variant="outline"
-                    className="bg-indigo-50 text-indigo-800 border-indigo-200 px-3 py-1 text-xs flex items-center gap-2"
+                    className="bg-robin-blue/10 text-robin-navy border-robin-blue/25 px-3 py-1 text-xs flex items-center gap-2"
                   >
                     <span>
                       {field.label} (<code>{field.key}</code>)
@@ -599,7 +600,7 @@ export function BulkIssueSection({
                     <button
                       type="button"
                       onClick={() => handleRemoveExtraField(field.key)}
-                      className="text-indigo-500 hover:text-red-600 font-bold"
+                      className="text-robin-blue hover:text-red-600 font-bold"
                       title="Remove field"
                     >
                       ✕
@@ -616,7 +617,7 @@ export function BulkIssueSection({
               variant="outline"
               onClick={handleDownloadTemplate}
               disabled={!activeFormat}
-              className="border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+              className="rounded-full border-robin-blue/40 text-robin-navy hover:bg-robin-blue/10"
             >
               ↓ Download Excel Template (.xlsx)
             </Button>
@@ -625,7 +626,7 @@ export function BulkIssueSection({
       </Card>
 
       {/* STEP 2: UPLOAD FILLED EXCEL SHEET */}
-      <Card className="border-slate-200 shadow-sm">
+      <Card className={AI_CARD}>
         <CardHeader>
           <CardTitle className="text-lg">2. Upload Filled Excel Sheet</CardTitle>
           <CardDescription>
@@ -649,7 +650,7 @@ export function BulkIssueSection({
           </div>
 
           {generatingBulk && (
-            <p className="text-sm text-indigo-700 font-medium">
+            <p className="vf-fade text-sm text-robin-blue font-medium">
               Generating PDFs with QR codes for all rows...
             </p>
           )}
@@ -673,7 +674,7 @@ export function BulkIssueSection({
 
       {/* STEP 3: GENERATED BULK LETTERS LIST */}
       {bulkItems.length > 0 && (
-        <Card className="border-slate-200 shadow-sm">
+        <Card className={AI_CARD}>
           <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <CardTitle className="text-lg">
@@ -690,7 +691,7 @@ export function BulkIssueSection({
                 variant="outline"
                 disabled={zipDownloading}
                 onClick={handleDownloadAllZip}
-                className="border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                className="rounded-full border-robin-blue/40 text-robin-navy hover:bg-robin-blue/10"
               >
                 {zipDownloading
                   ? "Creating ZIP..."
@@ -702,7 +703,7 @@ export function BulkIssueSection({
                   type="button"
                   onClick={onConnectWallet}
                   disabled={connecting}
-                  className="bg-indigo-600 hover:bg-indigo-700"
+                  className="ai-cta px-6"
                 >
                   {connecting ? "Connecting..." : "Connect Lace to Record on Cardano"}
                 </Button>
@@ -767,7 +768,7 @@ export function BulkIssueSection({
                             Recorded on Cardano
                           </Badge>
                         ) : item.onChainStatus === "issuing" ? (
-                          <Badge className="bg-indigo-100 text-indigo-800 border-indigo-300">
+                          <Badge className="bg-robin-blue/10 text-robin-navy border-robin-blue/30">
                             Signing / Confirming...
                           </Badge>
                         ) : item.onChainStatus === "error" ? (
@@ -861,7 +862,7 @@ export function BulkIssueSection({
                 <a
                   href={previewItem.blobUrl}
                   download={previewItem.fileName}
-                  className="inline-flex h-8 items-center justify-center rounded-md bg-indigo-600 px-4 text-xs font-medium text-white hover:bg-indigo-700"
+                  className="ai-cta inline-flex items-center justify-center px-5 text-xs"
                 >
                   Download PDF
                 </a>

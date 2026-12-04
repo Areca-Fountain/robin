@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
 import { PrivateOverview } from "@/components/dashboard/PrivateLettersCard";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AnalyticsOverview from "@/components/dashboard/AnalyticsOverview";
+import { Panel } from "@/components/dashboard/charts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -258,52 +259,18 @@ export default function AnalyticsPage() {
 
   if (!me) return null;
 
-  const cards = [
-    { label: "Letters issued", value: me.stats.letters },
-    { label: "Issued this month", value: me.stats.lettersThisMonth },
-    { label: "Ready formats", value: me.stats.generatedFormats },
-    { label: "Team members", value: me.stats.teamMembers },
-  ];
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Analytics</h1>
-        <p className="mt-1 text-slate-600">An overview of {me.company.name}.</p>
-      </div>
-
-      {!me.company.verified && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Your company is <strong>{me.company.status.toLowerCase()}</strong>. You can already
-          issue letters, but anyone who scans them will see &quot;Not verified&quot; until
-          Robin&apos;s team approves the company.{" "}
-          <Link href="/dashboard/verification" className="underline">
-            See status
-          </Link>
-        </p>
-      )}
-
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {cards.map((c) => (
-          <Card key={c.label} className="border-slate-200 shadow-sm">
-            <CardContent className="pt-4">
-              <p className="text-3xl font-bold text-slate-900">{c.value}</p>
-              <p className="mt-1 text-xs text-slate-500">{c.label}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <PrivateOverview />
+    <div className="space-y-5">
+      <AnalyticsOverview me={me} />
 
       {/* EMPLOYEE HISTORY SECTION */}
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <Panel delay={360} className="p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-lg">Employee history</CardTitle>
-            <CardDescription>
+            <h2 className="text-lg font-semibold text-robin-navy">Employee history</h2>
+            <p className="text-sm text-slate-500">
               Search by employee name or unique letter ID, update work status, verify, or revoke letters.
-            </CardDescription>
+            </p>
           </div>
           {me.recent.length > 0 && (
             <div className="w-full sm:w-72">
@@ -312,19 +279,20 @@ export default function AnalyticsPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name or Letter ID…"
-                className="h-9 bg-white"
+                className="h-10 rounded-full border-robin-navy/15 bg-white px-4"
               />
             </div>
           )}
-        </CardHeader>
-        <CardContent className="space-y-4">
+        </div>
+
+        <div className="mt-4 space-y-4">
           {revokeMessage && (
-            <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <p className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
               {revokeMessage}
             </p>
           )}
           {revokeError && (
-            <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            <p className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
               {revokeError}
             </p>
           )}
@@ -332,7 +300,7 @@ export default function AnalyticsPage() {
           {me.recent.length === 0 ? (
             <p className="text-sm text-slate-500">
               No letters yet.{" "}
-              <Link href="/dashboard/issue" className="text-indigo-700 underline">
+              <Link href="/dashboard/issue" className="font-medium text-robin-blue underline">
                 Issue the first one
               </Link>
               .
@@ -344,36 +312,40 @@ export default function AnalyticsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-slate-500">
+                <thead className="text-xs uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="py-2 pr-4">Letter ID</th>
-                    <th className="py-2 pr-4">Employee</th>
-                    <th className="py-2 pr-4">Position</th>
-                    <th className="py-2 pr-4">Work Status</th>
-                    <th className="py-2 pr-4">Issued</th>
-                    <th className="py-2 pr-4">Check</th>
-                    <th className="py-2 text-right">Cancel</th>
+                    <th className="py-2 pr-4 font-semibold">Letter ID</th>
+                    <th className="py-2 pr-4 font-semibold">Employee</th>
+                    <th className="py-2 pr-4 font-semibold">Position</th>
+                    <th className="py-2 pr-4 font-semibold">Work Status</th>
+                    <th className="py-2 pr-4 font-semibold">Issued</th>
+                    <th className="py-2 pr-4 font-semibold">Check</th>
+                    <th className="py-2 text-right font-semibold">Cancel</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredHistory.map((l) => (
-                    <tr key={l.id} className="border-t border-slate-100">
-                      <td className="py-2.5 pr-4 font-mono text-xs text-slate-600">
+                  {filteredHistory.map((l, idx) => (
+                    <tr
+                      key={l.id}
+                      className="vf-row border-t border-robin-navy/10 transition-colors hover:bg-robin-blue/5"
+                      style={{ "--i": Math.min(idx, 12) } as React.CSSProperties}
+                    >
+                      <td className="py-3 pr-4 font-mono text-xs text-slate-600">
                         <div className="flex items-center gap-1.5">
                           <span title={l.id}>{l.id.slice(0, 8)}…</span>
                           <button
                             type="button"
                             onClick={() => void handleCopyLetterId(l.id)}
-                            className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-sans text-slate-600 hover:bg-slate-100"
+                            className="rounded-full border border-robin-navy/15 bg-white px-2 py-0.5 font-sans text-[11px] text-robin-navy transition-colors hover:bg-robin-blue/10"
                             title="Copy full Letter ID"
                           >
                             {copiedId === l.id ? "Copied" : "Copy"}
                           </button>
                         </div>
                       </td>
-                      <td className="py-2.5 pr-4 font-medium text-slate-900">{l.employeeName}</td>
-                      <td className="py-2.5 pr-4 text-slate-600">{l.position ?? "-"}</td>
-                      <td className="py-2.5 pr-4">
+                      <td className="py-3 pr-4 font-medium text-slate-900">{l.employeeName}</td>
+                      <td className="py-3 pr-4 text-slate-600">{l.position ?? "-"}</td>
+                      <td className="py-3 pr-4">
                         {l.revokedAt ? (
                           <span className="text-xs text-slate-400">-</span>
                         ) : (
@@ -402,18 +374,18 @@ export default function AnalyticsPage() {
                           </button>
                         )}
                       </td>
-                      <td className="py-2.5 pr-4 text-slate-600">{formatDate(l.issuedAt)}</td>
-                      <td className="py-2.5 pr-4">
+                      <td className="py-3 pr-4 text-slate-600">{formatDate(l.issuedAt)}</td>
+                      <td className="py-3 pr-4">
                         <a
                           href={`/verify/${l.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-indigo-700 underline"
+                          className="font-medium text-robin-blue hover:underline"
                         >
                           Verify
                         </a>
                       </td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-3 text-right">
                         {l.revokedAt ? (
                           <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
                             Revoked
@@ -425,7 +397,7 @@ export default function AnalyticsPage() {
                             variant="destructive"
                             disabled={revokingId !== null}
                             onClick={() => void handleRevokeFromRow(l.id, l.employeeName)}
-                            className="h-7 px-2.5 text-xs"
+                            className="h-7 rounded-full px-3 text-xs"
                           >
                             {revokingId === l.id ? "Revoking…" : "Revoke"}
                           </Button>
@@ -437,126 +409,129 @@ export default function AnalyticsPage() {
               </table>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
 
-      {/* TEAM MEMBERS SECTION */}
-      {canManageTeam && (
-        <Card className="border-slate-200 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between gap-4">
-            <div>
-              <CardTitle className="text-lg">Team Members</CardTitle>
-              <CardDescription>
-                Add team members by email so they can issue service letters for {me.company.name}.
-              </CardDescription>
-            </div>
-            {!addingMember && (
-              <Button
-                type="button"
-                size="sm"
-                className="bg-indigo-600 hover:bg-indigo-700"
-                disabled={teamBusy}
-                onClick={() => {
-                  setTeamError("");
-                  setTeamMessage("");
-                  setAddingMember(true);
-                }}
-              >
-                + Add
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {teamMessage && (
-              <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                {teamMessage}
-              </p>
-            )}
-            {teamError && (
-              <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-                {teamError}
-              </p>
-            )}
+      <div className={canManageTeam ? "grid gap-5 xl:grid-cols-2" : ""}>
+        <PrivateOverview />
 
-            {addingMember && (
-              <form
-                onSubmit={handleAddTeamMember}
-                className="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 sm:flex-row sm:items-center"
-              >
-                <Input
-                  type="email"
-                  value={newMemberEmail}
-                  onChange={(e) => setNewMemberEmail(e.target.value)}
-                  placeholder="Enter team member email (e.g. hr@company.com)"
-                  disabled={teamBusy}
-                  required
-                  className="bg-white sm:max-w-md"
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={teamBusy || !newMemberEmail.trim()}
-                    className="bg-indigo-600 hover:bg-indigo-700"
-                  >
-                    {teamBusy ? "Adding…" : "Add Member"}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={teamBusy}
-                    onClick={() => {
-                      setAddingMember(false);
-                      setNewMemberEmail("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {teamLoading ? (
-              <p className="text-sm text-slate-500">Loading team members…</p>
-            ) : members.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No team members added yet. Click <strong>+ Add</strong> to invite a member by email.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs uppercase text-slate-500">
-                    <tr>
-                      <th className="py-2 pr-4">Email</th>
-                      <th className="py-2 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {members.map((m) => (
-                      <tr key={m.id} className="border-t border-slate-100">
-                        <td className="py-2.5 pr-4 font-medium text-slate-900">{m.email}</td>
-                        <td className="py-2.5 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            disabled={teamBusy}
-                            onClick={() => void handleRemoveTeamMember(m)}
-                            className="h-7 px-2.5 text-xs"
-                          >
-                            Remove
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        {/* TEAM MEMBERS SECTION */}
+        {canManageTeam && (
+          <Panel delay={440} className="p-5 sm:p-6">
+            <div className="flex flex-row items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-robin-navy">Team Members</h2>
+                <p className="text-sm text-slate-500">
+                  Add team members by email so they can issue service letters for {me.company.name}.
+                </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+              {!addingMember && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="shrink-0 rounded-full bg-robin-navy px-3.5 text-white hover:bg-robin-navy/90"
+                  disabled={teamBusy}
+                  onClick={() => {
+                    setTeamError("");
+                    setTeamMessage("");
+                    setAddingMember(true);
+                  }}
+                >
+                  + Add
+                </Button>
+              )}
+            </div>
+
+            <div className="mt-4 space-y-4">
+              {teamMessage && (
+                <p className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                  {teamMessage}
+                </p>
+              )}
+              {teamError && (
+                <p className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                  {teamError}
+                </p>
+              )}
+
+              {addingMember && (
+                <form
+                  onSubmit={handleAddTeamMember}
+                  className="vf-fade flex flex-col gap-2 rounded-2xl border border-robin-blue/25 bg-robin-blue/5 p-4"
+                >
+                  <Input
+                    type="email"
+                    value={newMemberEmail}
+                    onChange={(e) => setNewMemberEmail(e.target.value)}
+                    placeholder="Enter team member email (e.g. hr@company.com)"
+                    disabled={teamBusy}
+                    required
+                    className="rounded-full bg-white px-4"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={teamBusy || !newMemberEmail.trim()}
+                      className="rounded-full bg-robin-navy px-3.5 text-white hover:bg-robin-navy/90"
+                    >
+                      {teamBusy ? "Adding…" : "Add Member"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={teamBusy}
+                      className="rounded-full"
+                      onClick={() => {
+                        setAddingMember(false);
+                        setNewMemberEmail("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {teamLoading ? (
+                <p className="text-sm text-slate-500">Loading team members…</p>
+              ) : members.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  No team members added yet. Click <strong>+ Add</strong> to invite a member by email.
+                </p>
+              ) : (
+                <ul className="divide-y divide-robin-navy/10">
+                  {members.map((m, idx) => (
+                    <li
+                      key={m.id}
+                      className="vf-row flex items-center justify-between gap-3 py-2.5"
+                      style={{ "--i": idx } as React.CSSProperties}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-robin-blue/10 text-xs font-bold uppercase text-robin-navy">
+                          {m.email.charAt(0)}
+                        </span>
+                        <span className="truncate text-sm font-medium text-slate-900">{m.email}</span>
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={teamBusy}
+                        onClick={() => void handleRemoveTeamMember(m)}
+                        className="h-7 rounded-full px-3 text-xs"
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Panel>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,12 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  BadgeCheck,
+  Eye,
+  FileText,
+  Image as ImageIcon,
+  LayoutTemplate,
+  Pencil,
+  PenLine,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useCompany } from "@/components/dashboard/CompanyProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AI_FIELD,
+  AI_OUTLINE,
+  Field,
+  LoadingCards,
+  Notice,
+  PageHero,
+  StatusPill,
+  Thinking,
+} from "@/components/dashboard/ai-ui";
 import {
   MAX_BODY_LENGTH,
   PLACEHOLDERS,
@@ -18,6 +39,7 @@ import {
   openDocument,
   uploadDocument,
 } from "@/lib/documents-client";
+import { cn } from "@/lib/utils";
 
 interface Format {
   id: string;
@@ -29,8 +51,20 @@ interface Format {
   updatedAt: string;
 }
 
-const textareaClass =
-  "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm font-mono outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+/** Round icon bubble used in section headers and list rows. */
+function IconBubble({ icon: Icon, className }: { icon: typeof FileText; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-full bg-robin-blue/10 text-robin-blue transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/row:scale-110 group-hover/row:-rotate-6",
+        className,
+      )}
+      aria-hidden
+    >
+      <Icon className="size-[18px]" />
+    </span>
+  );
+}
 
 export default function FormatsPage() {
   const { me, authFetch, refresh } = useCompany();
@@ -39,6 +73,7 @@ export default function FormatsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState("");
 
   // Multiple Letterheads state
   const letterheadInputRef = useRef<HTMLInputElement | null>(null);
@@ -48,6 +83,7 @@ export default function FormatsPage() {
   const [letterheadBusy, setLetterheadBusy] = useState(false);
 
   // Editor
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const [editing, setEditing] = useState(false);
   const [id, setId] = useState("");
   const [name, setName] = useState("");
@@ -181,6 +217,19 @@ export default function FormatsPage() {
     setEditing(true);
   }
 
+  /** Drops {{placeholder}} into the letter text at the cursor. */
+  function insertPlaceholder(key: string) {
+    const token = `{{${key}}}`;
+    const el = bodyRef.current;
+    const start = el?.selectionStart ?? body.length;
+    const end = el?.selectionEnd ?? body.length;
+    setBody(body.slice(0, start) + token + body.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
   async function call(action: string, extra: Record<string, unknown> = {}) {
     setBusy(true);
     setError("");
@@ -215,12 +264,14 @@ export default function FormatsPage() {
   }
 
   async function handleGenerate(f: Format) {
+    setBusyId(f.id);
     const data = await call("generate", { id: f.id });
     if (data) {
       setMessage(`"${f.name}" is ready. It now appears in Issue Service Letter.`);
       await reloadFormats();
       await refresh();
     }
+    setBusyId("");
   }
 
   async function handleDelete(f: Format) {
@@ -233,78 +284,104 @@ export default function FormatsPage() {
   }
 
   const letterheads = me?.company.letterheads ?? [];
+  const readyCount = formats.filter((f) => f.status === "Generated").length;
+  const bodyPct = Math.min(100, (body.length / MAX_BODY_LENGTH) * 100);
+  const bodyOver = body.length > MAX_BODY_LENGTH;
+  const bodyNear = !bodyOver && bodyPct >= 85;
+
+  const stats = [
+    { icon: LayoutTemplate, label: "Formats", value: formats.length, hint: "Letter wordings you created" },
+    { icon: BadgeCheck, label: "Ready to issue", value: readyCount, hint: "Generated and available" },
+    { icon: ImageIcon, label: "Letterheads", value: letterheads.length, hint: "PDF headers on file" },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Manage Formats</h1>
-          <p className="mt-1 text-slate-600">
-            Create the wording of your service letters once. Press Generate to make a format
-            available in Issue Service Letter.
-          </p>
-        </div>
-        {!editing && (
-          <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={() => openEditor()}>
-            New format
-          </Button>
-        )}
-      </div>
+      <PageHero
+        icon={LayoutTemplate}
+        title="Manage Formats"
+        subtitle="Create the wording of your service letters once. Press Generate to make a format available in Issue Service Letter."
+        actions={
+          !editing && (
+            <Button type="button" onClick={() => openEditor()} className="ai-cta w-full gap-2 px-6 sm:w-auto">
+              <Plus className="size-4" aria-hidden />
+              New format
+            </Button>
+          )
+        }
+      />
 
-      {message && (
-        <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">
-          {message}
-        </p>
-      )}
-      {error && (
-        <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      )}
-
-      {/* COMPANY LETTERHEADS SECTION (Multiple Named Letterheads, Max 500KB PDF each) */}
       {!editing && (
-        <Card className="border-slate-200 shadow-sm">
-          <CardHeader className="pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="text-base font-semibold text-slate-900">
-                  Company Letterheads (PDF)
-                </CardTitle>
-                <CardDescription className="mt-1">
-                  Upload single-page A4 PDF letterheads with custom names. Letter content is automatically centered inside the safe middle area.{" "}
-                  <strong className="text-slate-700">Max size: 500 KB each.</strong>
-                </CardDescription>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {stats.map(({ icon: Icon, label, value, hint }, i) => (
+            <div
+              key={label}
+              className="db-card anim-rise flex items-center gap-3 rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md"
+              style={{ "--delay": `${80 + i * 80}ms` } as CSSProperties}
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-robin-navy to-robin-blue text-white shadow-[0_6px_16px_rgba(0,136,235,0.35)]">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="text-2xl font-bold leading-none tabular-nums text-robin-navy">
+                  {loading ? "–" : value}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-robin-navy">{label}</p>
+                <p className="truncate text-xs text-slate-500">{hint}</p>
               </div>
-              {!addingLetterhead && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={letterheadBusy}
-                  onClick={() => {
-                    setError("");
-                    setMessage("");
-                    setAddingLetterhead(true);
-                  }}
-                  className="border-indigo-300 text-indigo-700 hover:bg-indigo-50"
-                >
-                  + Add Letterhead
-                </Button>
-              )}
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
+          ))}
+        </div>
+      )}
+
+      {message && <Notice tone="ok">{message}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {/* COMPANY LETTERHEADS (multiple named PDFs, max 500 KB each) */}
+      {!editing && (
+        <section className="ai-card anim-rise p-5 sm:p-6" style={{ "--delay": "260ms" } as CSSProperties}>
+          <header className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-4">
+              <IconBubble icon={ImageIcon} className="group-hover/row:scale-100 group-hover/row:rotate-0" />
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-robin-navy">Company Letterheads (PDF)</h2>
+                <p className="mt-0.5 max-w-xl text-sm text-slate-500">
+                  Upload single-page A4 PDF letterheads with custom names. Letter content is automatically centered
+                  inside the safe middle area.{" "}
+                  <strong className="font-semibold text-robin-navy">Max size: 500 KB each.</strong>
+                </p>
+              </div>
+            </div>
+            {!addingLetterhead && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={letterheadBusy}
+                onClick={() => {
+                  setError("");
+                  setMessage("");
+                  setAddingLetterhead(true);
+                }}
+                className={cn(AI_OUTLINE, "gap-2")}
+              >
+                <Plus className="size-4" aria-hidden />
+                Add Letterhead
+              </Button>
+            )}
+          </header>
+
+          <div className="mt-5 space-y-4">
             {addingLetterhead && (
               <form
                 onSubmit={handleSaveLetterhead}
-                className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4"
+                className="vf-fade space-y-4 rounded-2xl border border-robin-blue/20 bg-robin-blue/5 p-4 sm:p-5"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="lhName">Letterhead Name *</Label>
+                  <Field>
+                    <Label htmlFor="lhName" className="text-robin-navy">Letterhead Name *</Label>
                     <Input
                       id="lhName"
+                      className={AI_FIELD}
                       value={newLetterheadName}
                       onChange={(e) => setNewLetterheadName(e.target.value)}
                       maxLength={60}
@@ -312,51 +389,62 @@ export default function FormatsPage() {
                       disabled={letterheadBusy}
                       required
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Letterhead PDF (Max 500 KB) *</Label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={letterheadInputRef}
-                        type="file"
-                        accept="application/pdf,.pdf"
-                        className="hidden"
-                        onChange={handleSelectLetterheadFile}
-                        disabled={letterheadBusy}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={letterheadBusy}
-                        onClick={() => letterheadInputRef.current?.click()}
-                        className="bg-white"
+                  </Field>
+                  <Field>
+                    <Label className="text-robin-navy">Letterhead PDF (Max 500 KB) *</Label>
+                    <input
+                      ref={letterheadInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      className="hidden"
+                      onChange={handleSelectLetterheadFile}
+                      disabled={letterheadBusy}
+                    />
+                    <button
+                      type="button"
+                      disabled={letterheadBusy}
+                      onClick={() => letterheadInputRef.current?.click()}
+                      className={cn(
+                        "group/drop flex h-11 w-full items-center gap-3 rounded-[0.9rem] border border-dashed px-3 text-left text-sm transition-all duration-300 disabled:opacity-60",
+                        newLetterheadFile
+                          ? "border-emerald-400 bg-emerald-50 text-emerald-800"
+                          : "border-robin-navy/25 bg-white text-slate-600 hover:border-robin-blue hover:bg-white hover:shadow-[0_8px_22px_rgba(0,136,235,0.12)]",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/drop:-translate-y-0.5",
+                          newLetterheadFile ? "bg-emerald-500 text-white" : "bg-robin-blue/10 text-robin-blue",
+                        )}
+                        aria-hidden
                       >
-                        {newLetterheadFile ? "Change PDF" : "Choose PDF File"}
-                      </Button>
-                      <span className="truncate text-xs text-slate-600">
+                        {newLetterheadFile ? <FileText className="size-4" /> : <Upload className="size-4" />}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
                         {newLetterheadFile
                           ? `${newLetterheadFile.name} (${Math.ceil(newLetterheadFile.size / 1024)} KB)`
-                          : "No file selected"}
+                          : "Choose PDF file"}
                       </span>
-                    </div>
-                  </div>
+                      {newLetterheadFile && (
+                        <span className="shrink-0 text-xs font-semibold text-emerald-700">Change</span>
+                      )}
+                    </button>
+                  </Field>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3">
                   <Button
                     type="submit"
-                    size="sm"
                     disabled={letterheadBusy || !newLetterheadFile || !newLetterheadName.trim()}
-                    className="bg-indigo-600 hover:bg-indigo-700"
+                    className={cn("ai-cta px-6", letterheadBusy && "ai-cta--busy")}
                   >
-                    {letterheadBusy ? "Uploading…" : "Save Letterhead"}
+                    {letterheadBusy ? <Thinking text="Uploading" /> : "Save Letterhead"}
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
                     disabled={letterheadBusy}
+                    className={AI_OUTLINE}
                     onClick={() => {
                       setAddingLetterhead(false);
                       setNewLetterheadName("");
@@ -370,21 +458,23 @@ export default function FormatsPage() {
             )}
 
             {letterheads.length === 0 ? (
-              <p className="text-sm text-slate-500">
+              <p className="rounded-2xl border border-dashed border-robin-navy/15 px-4 py-8 text-center text-sm text-slate-500">
                 No letterheads uploaded yet. Letters will use the default Robin header until you add one.
               </p>
             ) : (
-              <div className="divide-y rounded-lg border border-slate-200 bg-slate-50/70">
-                {letterheads.map((lh) => (
+              <div className="space-y-2">
+                {letterheads.map((lh, idx) => (
                   <div
                     key={lh.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    className="vf-row group/row flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-robin-navy/10 bg-white/70 px-4 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-robin-blue/40 hover:bg-white hover:shadow-[0_10px_26px_rgba(15,61,138,0.10)]"
+                    style={{ "--i": Math.min(idx, 12) } as CSSProperties}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-medium text-sm text-slate-900">{lh.name}</span>
-                      <Badge variant="outline" className="bg-white text-xs text-slate-600">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <IconBubble icon={FileText} />
+                      <span className="truncate text-sm font-medium text-slate-900">{lh.name}</span>
+                      <span className="rounded-full bg-robin-navy/5 px-2 py-0.5 font-mono text-xs text-slate-500">
                         PDF
-                      </Badge>
+                      </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
@@ -392,17 +482,21 @@ export default function FormatsPage() {
                         size="sm"
                         variant="outline"
                         disabled={letterheadBusy}
+                        className="h-8 gap-1.5 rounded-full border-robin-navy/20 px-4 text-robin-navy hover:bg-robin-blue/10"
                         onClick={() => void openDocument(lh.path, (msg) => setError(msg))}
                       >
+                        <Eye className="size-3.5" aria-hidden />
                         Preview
                       </Button>
                       <Button
                         type="button"
                         size="sm"
-                        variant="destructive"
+                        variant="outline"
                         disabled={letterheadBusy}
+                        className="h-8 gap-1.5 rounded-full border-red-200 px-4 text-red-700 hover:bg-red-50"
                         onClick={() => void handleDeleteLetterhead(lh.id, lh.name)}
                       >
+                        <Trash2 className="size-3.5" aria-hidden />
                         Delete
                       </Button>
                     </div>
@@ -410,118 +504,231 @@ export default function FormatsPage() {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
+      {/* EDITOR */}
       {editing && (
-        <form onSubmit={handleSave}>
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-lg">{id ? "Edit format" : "New format"}</CardTitle>
-              <CardDescription>
-                Type the letter text and use placeholders. Robin fills them in for each employee.
-                Use English letters only.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Format name *</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Standard service letter" required />
+        <form onSubmit={handleSave} className="vf-fade">
+          <section className="ai-card anim-rise relative overflow-hidden p-5 sm:p-6">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-sky-300/25 blur-3xl"
+            />
+            <header className="relative flex items-start gap-4">
+              <span className="ai-num">
+                <PenLine className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-robin-navy">{id ? "Edit format" : "New format"}</h2>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  Type the letter text and use placeholders. Robin fills them in for each employee. Use English
+                  letters only.
+                </p>
               </div>
+            </header>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="body">Letter text *</Label>
+            <div className="relative mt-5 space-y-5">
+              <Field>
+                <Label htmlFor="name" className="text-robin-navy">Format name *</Label>
+                <Input
+                  id="name"
+                  className={AI_FIELD}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={80}
+                  placeholder="e.g. Standard service letter"
+                  required
+                />
+              </Field>
+
+              <Field>
+                <Label htmlFor="body" className="text-robin-navy">Letter text *</Label>
                 <textarea
                   id="body"
+                  ref={bodyRef}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   rows={9}
-                  className={textareaClass}
+                  className={`${AI_FIELD} ai-field--area w-full font-mono`}
                 />
-                <p className="text-xs text-slate-500">
-                  {body.length} / {MAX_BODY_LENGTH} characters. A new line starts a new paragraph.
-                </p>
-              </div>
+                <div className="space-y-1.5 pt-1">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-robin-navy/10">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        bodyOver
+                          ? "bg-red-500"
+                          : bodyNear
+                            ? "bg-amber-500"
+                            : "bg-linear-to-r from-robin-navy to-robin-blue",
+                      )}
+                      style={{ width: `${bodyPct}%` }}
+                    />
+                  </div>
+                  <p className={cn("text-xs tabular-nums", bodyOver ? "font-semibold text-red-600" : "text-slate-500")}>
+                    {body.length} / {MAX_BODY_LENGTH} characters. A new line starts a new paragraph.
+                  </p>
+                </div>
+              </Field>
 
-              <div className="rounded-lg bg-slate-100 p-3 text-xs text-slate-700">
-                <p className="mb-1 font-semibold">Placeholders you can use</p>
-                <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
-                  {PLACEHOLDERS.map((p) => (
-                    <li key={p.key}>
-                      <code className="rounded bg-white px-1">{`{{${p.key}}}`}</code> {p.label}
+              <div className="rounded-2xl border border-robin-blue/15 bg-robin-blue/5 p-4">
+                <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-robin-navy">
+                  <Sparkles className="size-4 text-robin-blue" aria-hidden />
+                  Placeholders you can use
+                  <span className="text-xs font-normal text-slate-500">Click one to insert it at the cursor</span>
+                </p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {PLACEHOLDERS.map((p, i) => (
+                    <li key={p.key} className="vf-row" style={{ "--i": i } as CSSProperties}>
+                      <button
+                        type="button"
+                        onClick={() => insertPlaceholder(p.key)}
+                        className="group/chip flex w-full items-center gap-2.5 rounded-xl border border-robin-navy/10 bg-white px-3 py-2 text-left text-xs text-slate-600 transition-all duration-300 hover:-translate-y-0.5 hover:border-robin-blue/50 hover:shadow-[0_8px_20px_rgba(0,136,235,0.14)] active:scale-[0.98]"
+                      >
+                        <code className="rounded-md bg-robin-navy/5 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-robin-navy transition-colors group-hover/chip:bg-robin-blue group-hover/chip:text-white">{`{{${p.key}}}`}</code>
+                        <span className="min-w-0 flex-1">{p.label}</span>
+                        <Plus className="size-3.5 shrink-0 text-robin-blue opacity-0 transition-opacity duration-300 group-hover/chip:opacity-100" aria-hidden />
+                      </button>
                     </li>
                   ))}
                 </ul>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="signerName">Signed by (name) *</Label>
-                  <Input id="signerName" value={signerName} onChange={(e) => setSignerName(e.target.value)} maxLength={80} required />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="signerTitle">Title *</Label>
-                  <Input id="signerTitle" value={signerTitle} onChange={(e) => setSignerTitle(e.target.value)} maxLength={80} placeholder="e.g. Head of HR" required />
-                </div>
+                <Field>
+                  <Label htmlFor="signerName" className="text-robin-navy">Signed by (name) *</Label>
+                  <Input
+                    id="signerName"
+                    className={AI_FIELD}
+                    value={signerName}
+                    onChange={(e) => setSignerName(e.target.value)}
+                    maxLength={80}
+                    required
+                  />
+                </Field>
+                <Field>
+                  <Label htmlFor="signerTitle" className="text-robin-navy">Title *</Label>
+                  <Input
+                    id="signerTitle"
+                    className={AI_FIELD}
+                    value={signerTitle}
+                    onChange={(e) => setSignerTitle(e.target.value)}
+                    maxLength={80}
+                    placeholder="e.g. Head of HR"
+                    required
+                  />
+                </Field>
               </div>
 
-              <div className="flex gap-3">
-                <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700">
-                  {busy ? "Saving…" : "Save format"}
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" disabled={busy} className={cn("ai-cta px-8", busy && "ai-cta--busy")}>
+                  {busy ? <Thinking text="Saving" /> : "Save format"}
                 </Button>
-                <Button type="button" variant="outline" onClick={() => setEditing(false)} disabled={busy}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditing(false)}
+                  disabled={busy}
+                  className={AI_OUTLINE}
+                >
                   Cancel
                 </Button>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </form>
       )}
 
+      {/* FORMAT LIST */}
       {!editing && (
         <div className="space-y-3">
           {loading ? (
-            <p className="text-sm text-slate-500">Loading…</p>
+            <LoadingCards />
           ) : formats.length === 0 ? (
-            <Card className="border-dashed border-slate-300">
-              <CardContent className="pt-4 text-sm text-slate-600">
-                No formats yet. Press <strong>New format</strong> to start with a ready-made text.
-              </CardContent>
-            </Card>
+            <section className="ai-card anim-rise flex flex-col items-center gap-3 border-dashed px-6 py-10 text-center">
+              <span className="vf-bob flex size-14 items-center justify-center rounded-full bg-linear-to-br from-robin-navy to-robin-blue text-white shadow-[0_10px_24px_rgba(0,136,235,0.35)]">
+                <LayoutTemplate className="size-6" aria-hidden />
+              </span>
+              <p className="text-base font-semibold text-robin-navy">No formats yet</p>
+              <p className="max-w-sm text-sm text-slate-500">
+                Press <strong className="text-robin-navy">New format</strong> to start with a ready-made text.
+              </p>
+              <Button type="button" onClick={() => openEditor()} className="ai-cta mt-1 gap-2 px-6">
+                <Plus className="size-4" aria-hidden />
+                New format
+              </Button>
+            </section>
           ) : (
-            formats.map((f) => (
-              <Card key={f.id} className="border-slate-200 shadow-sm">
-                <CardContent className="space-y-3 pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold text-slate-900">{f.name}</p>
-                      <Badge
-                        className={f.status === "Generated" ? "bg-emerald-600 text-white" : "bg-slate-500 text-white"}
-                      >
-                        {f.status === "Generated" ? "Ready" : "Draft"}
-                      </Badge>
+            formats.map((f, idx) => (
+              <article
+                key={f.id}
+                className="vf-row group/row db-card rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md"
+                style={{ "--i": Math.min(idx, 12) } as CSSProperties}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <IconBubble icon={FileText} />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-robin-navy">{f.name}</p>
+                      <p className="text-xs text-slate-500">
+                        Updated {new Date(f.updatedAt).toLocaleDateString()}
+                      </p>
                     </div>
-                    <div className="flex gap-2">
-                      {f.status === "Draft" && (
-                        <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" disabled={busy} onClick={() => void handleGenerate(f)}>
-                          Generate
-                        </Button>
-                      )}
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => openEditor(f)}>
-                        Edit
-                      </Button>
-                      <Button size="sm" variant="destructive" disabled={busy} onClick={() => void handleDelete(f)}>
-                        Delete
-                      </Button>
-                    </div>
+                    <StatusPill tone={f.status === "Generated" ? "ok" : "off"}>
+                      {f.status === "Generated" ? "Ready" : "Draft"}
+                    </StatusPill>
                   </div>
-                  <p className="line-clamp-3 whitespace-pre-line text-sm text-slate-600">{f.body}</p>
-                  <p className="text-xs text-slate-500">
-                    Signed by {f.signerName}, {f.signerTitle}
-                  </p>
-                </CardContent>
-              </Card>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {f.status === "Draft" && (
+                      <Button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleGenerate(f)}
+                        className={cn("ai-cta ai-cta--go gap-2 px-5", busyId === f.id && "ai-cta--busy")}
+                      >
+                        {busyId === f.id ? (
+                          <Thinking text="Generating" />
+                        ) : (
+                          <>
+                            <Sparkles className="size-4" aria-hidden />
+                            Generate
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => openEditor(f)}
+                      className="h-10 gap-1.5 rounded-full border-robin-navy/20 px-4 text-robin-navy hover:bg-robin-blue/10"
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void handleDelete(f)}
+                      className="h-10 gap-1.5 rounded-full border-red-200 px-4 text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+
+                <p className="mt-4 line-clamp-3 whitespace-pre-line rounded-2xl border border-robin-navy/10 bg-white px-4 py-3 text-sm leading-relaxed text-slate-600 transition-colors duration-300 group-hover/row:border-robin-blue/30">
+                  {f.body}
+                </p>
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+                  <PenLine className="size-3.5 text-robin-blue" aria-hidden />
+                  Signed by <span className="font-medium text-slate-700">{f.signerName}</span>, {f.signerTitle}
+                </p>
+              </article>
             ))
           )}
         </div>
