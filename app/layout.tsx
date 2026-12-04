@@ -45,7 +45,10 @@ export default function RootLayout({
           <Navbar />
         </Suspense>
         {children}
-        <Footer />
+        {/* Footer reads the URL too. Without this, dynamic routes like /prove/[id] fail to build. */}
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { connection } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getRequestMeta } from "@/robin-api/auth";
 
@@ -20,6 +21,9 @@ type Handler = (req: Request) => Promise<Response>;
  */
 export function withApiLog(handler: Handler): Handler {
   return async (req) => {
+    // Answer per request, never at build time. Kept outside the handlers' try/catch, which
+    // would otherwise catch Next's prerender signal and log it as an API error.
+    await connection();
     const started = Date.now();
     const res = await handler(req);
 
