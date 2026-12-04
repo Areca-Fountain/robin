@@ -1,0 +1,69 @@
+/* Animated grid behind the footer (used by Footer.tsx) */
+
+.footer-grid,
+.footer-grid-glow {
+  background-size: 44px 44px;
+  animation: footer-grid-drift 8s linear infinite;
+}
+
+/* faint base grid */
+.footer-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+
+/* bright blue copy of the grid, only visible inside a soft moving spotlight */
+.footer-grid-glow {
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.4) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+  -webkit-mask-size: 45% 100%;
+  mask-size: 45% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation:
+    footer-grid-drift 8s linear infinite,
+    footer-grid-sweep 10s ease-in-out infinite alternate;
+}
+
+/* 44px = one grid cell, so the loop is seamless */
+@keyframes footer-grid-drift {
+  to { background-position: 44px 44px; }
+}
+
+@keyframes footer-grid-sweep {
+  from { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+  to   { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-grid,
+  .footer-grid-glow { animation: none; }
+  .footer-grid-glow { display: none; }
+}
+
+/* ---- link underline: grows from the left on hover/focus, leaves to the right ---- */
+.footer-link {
+  display: inline-block;
+  padding: 3px 0;
+  margin: -3px 0;
+  background-image: linear-gradient(90deg, #38bdf8, #0088eb);
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 0% 2px;
+  transition:
+    background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease;
+}
+.footer-link:hover,
+.footer-link:focus-visible {
+  background-position: 0% 100%;
+  background-size: 100% 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-link { transition: color 0.2s ease; }
+}

@@ -258,6 +258,465 @@
 }
 
 
+/* --- "How it works" section motion (components/home/how-it-works/HowItWorks.tsx) ---
+   Everything is driven by the `data-visible` flag that <Reveal> sets, so the
+   animations start when each block scrolls into view. */
+:root {
+  --hiw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --hiw-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* heading: words rise out of a blur one after another */
+.hiw-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 0.5em, 0) scale(0.96);
+  filter: blur(10px);
+  transition:
+    opacity 0.7s var(--hiw-ease),
+    transform 0.9s var(--hiw-spring),
+    filter 0.7s var(--hiw-ease);
+  transition-delay: calc(120ms + var(--w, 0) * 90ms);
+}
+.reveal[data-visible="true"] .hiw-word {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+}
+
+/* eyebrow + sub copy fade in around the title; eyebrow gets a soft shimmer */
+.hiw-eyebrow,
+.hiw-sub {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 0.8s var(--hiw-ease), transform 0.8s var(--hiw-ease);
+}
+.hiw-sub { transition-delay: 0.65s; }
+.reveal[data-visible="true"] .hiw-eyebrow,
+.reveal[data-visible="true"] .hiw-sub {
+  opacity: 1;
+  transform: none;
+}
+.hiw-eyebrow {
+  background-image: linear-gradient(100deg, #38bdf8 35%, #e0f2fe 50%, #38bdf8 65%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.reveal[data-visible="true"] .hiw-eyebrow {
+  animation: hiw-shimmer 4.5s ease-in-out 0.8s infinite;
+}
+@keyframes hiw-shimmer {
+  0%, 55% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+/* cards: pop up with a little overshoot */
+.reveal.hiw-pop {
+  transform: translate3d(0, 56px, 0) scale(0.92);
+  transition:
+    opacity 0.7s var(--hiw-ease),
+    transform 0.95s var(--hiw-spring);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal.hiw-pop[data-visible="true"] { transform: none; }
+
+/* hover lift on the whole card */
+.hiw-lift { transition: transform 0.45s var(--hiw-ease); }
+.hiw-lift:hover { transform: translate3d(0, -6px, 0); }
+
+/* icon tile: gentle float, expanding ring, tilt on hover */
+.hiw-icon {
+  animation: hiw-float 5s ease-in-out calc(var(--i, 0) * -1.3s) infinite;
+  transition: transform 0.4s var(--hiw-spring), background-color 0.3s, border-color 0.3s;
+}
+.hiw-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid rgba(124, 196, 255, 0.55);
+  opacity: 0;
+  animation: hiw-ring 3.2s ease-out calc(var(--i, 0) * -0.9s) infinite;
+  pointer-events: none;
+}
+.hiw-lift:hover .hiw-icon {
+  background-color: rgba(124, 196, 255, 0.16);
+  border-color: rgba(124, 196, 255, 0.4);
+  transform: rotate(-8deg) scale(1.12);
+}
+@keyframes hiw-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@keyframes hiw-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  70%, 100% { transform: scale(1.55); opacity: 0; }
+}
+
+/* big step number drifts up + brightens on hover */
+.hiw-num { transition: transform 0.5s var(--hiw-ease), color 0.4s; }
+.hiw-lift:hover .hiw-num {
+  transform: translate3d(0, -4px, 0) scale(1.06);
+  color: rgba(124, 196, 255, 0.22);
+}
+
+/* divider draws in, bullet rows slide in, ticks pop */
+.hiw-points { position: relative; border-top-color: transparent; }
+.hiw-points::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1s var(--hiw-ease) 0.45s;
+}
+.reveal[data-visible="true"] .hiw-points::before { transform: scaleX(1); }
+
+.hiw-point {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+  transition: opacity 0.6s var(--hiw-ease), transform 0.7s var(--hiw-ease);
+  transition-delay: calc(0.6s + var(--p, 0) * 130ms);
+}
+.reveal[data-visible="true"] .hiw-point { opacity: 1; transform: none; }
+
+.hiw-check { transform: scale(0); }
+.reveal[data-visible="true"] .hiw-check {
+  animation:
+    hiw-tick 0.6s var(--hiw-spring) calc(0.75s + var(--p, 0) * 130ms) forwards,
+    hiw-check-glow 3.6s ease-in-out calc(2s + var(--p, 0) * 0.5s) infinite;
+}
+@keyframes hiw-tick {
+  0% { transform: scale(0) rotate(-90deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes hiw-check-glow {
+  0%, 70%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  80% { box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.18); }
+}
+
+/* flow pills: pop in one by one, connectors draw, then a highlight loops through the chain */
+.hiw-pill {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.8);
+  transition:
+    opacity 0.5s var(--hiw-ease),
+    transform 0.7s var(--hiw-spring),
+    border-color 0.3s,
+    box-shadow 0.3s;
+  transition-delay: calc(0.35s + var(--f, 0) * 170ms);
+}
+.reveal[data-visible="true"] .hiw-pill {
+  opacity: 1;
+  transform: none;
+  animation: hiw-pill-glow 6s ease-in-out calc(1.6s + var(--f, 0) * 1.5s) infinite;
+}
+.hiw-pill:hover {
+  transform: translate3d(0, -3px, 0) scale(1.05) !important;
+  border-color: rgba(125, 211, 252, 0.55);
+}
+@keyframes hiw-pill-glow {
+  0%, 22%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); border-color: rgba(125, 211, 252, 0.2); }
+  8% { box-shadow: 0 0 22px 2px rgba(56, 189, 248, 0.38); border-color: rgba(125, 211, 252, 0.7); }
+}
+
+.hiw-link {
+  position: relative;
+  overflow: hidden;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--hiw-ease);
+  transition-delay: calc(0.55s + var(--f, 0) * 170ms);
+}
+.reveal[data-visible="true"] .hiw-link { transform: scaleX(1); }
+.hiw-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, #7dd3fc, transparent);
+  transform: translateX(-120%);
+}
+.reveal[data-visible="true"] .hiw-link::after {
+  animation: hiw-travel 6s ease-in-out calc(2s + var(--f, 0) * 1.5s) infinite;
+}
+@keyframes hiw-travel {
+  0% { transform: translateX(-120%); }
+  18%, 100% { transform: translateX(260%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hiw-word, .hiw-eyebrow, .hiw-sub, .hiw-point, .hiw-pill {
+    opacity: 1; transform: none; filter: none; transition: none; animation: none;
+  }
+  .hiw-eyebrow { background-image: none; color: #38bdf8; }
+  .reveal.hiw-pop { transform: none; transition: none; }
+  .hiw-icon, .hiw-icon::after, .hiw-check, .hiw-link::after { animation: none !important; }
+  .hiw-check { transform: none; }
+  .hiw-link { transform: none; transition: none; }
+  .hiw-points::before { transform: none; transition: none; }
+  .hiw-lift, .hiw-lift:hover { transform: none; }
+}
+
+
+/* --- "Solutions" section motion (components/home/solutions/Solutions.tsx) ---
+   Constant, always-on motion. The title/paragraph/card entrance reuses the
+   .hiw-word / .hiw-sub / .hiw-pop helpers from the How it works block above. */
+.sol-eyebrow {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 0.8s var(--hiw-ease), transform 0.8s var(--hiw-ease);
+}
+.reveal[data-visible="true"] .sol-eyebrow { opacity: 1; transform: none; }
+
+/* each card bobs on its own phase so the row never moves in lockstep */
+.sol-bob { animation: sol-bob 7s ease-in-out calc(var(--s, 0) * -2.3s) infinite; }
+@keyframes sol-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+
+.sol-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-size: 220% 220%;
+  animation: sol-shift 12s ease-in-out calc(var(--s, 0) * -4s) infinite alternate;
+  transition: transform 0.5s var(--hiw-ease), box-shadow 0.5s var(--hiw-ease);
+}
+.sol-card:hover { transform: translate3d(0, -6px, 0) scale(1.015); }
+.sol-blue {
+  background-image: linear-gradient(135deg, #2f6df0 0%, #2563eb 35%, #1d46b8 70%, #2f6df0 100%);
+  box-shadow: 0 24px 50px -22px rgba(37, 99, 235, 0.65);
+}
+.sol-navy {
+  background-image: linear-gradient(135deg, #15387e 0%, #0d2556 35%, #050e24 70%, #15387e 100%);
+  box-shadow: 0 24px 50px -22px rgba(10, 30, 80, 0.7);
+}
+.sol-green {
+  background-image: linear-gradient(135deg, #12b27c 0%, #059669 35%, #046c4c 70%, #12b27c 100%);
+  box-shadow: 0 24px 50px -22px rgba(5, 150, 105, 0.65);
+}
+.sol-blue:hover { box-shadow: 0 34px 60px -22px rgba(37, 99, 235, 0.8); }
+.sol-navy:hover { box-shadow: 0 34px 60px -22px rgba(10, 30, 80, 0.85); }
+.sol-green:hover { box-shadow: 0 34px 60px -22px rgba(5, 150, 105, 0.8); }
+@keyframes sol-shift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+
+/* scrolling grid + faint pulse */
+.sol-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(160deg, #000 0%, transparent 70%);
+  mask-image: linear-gradient(160deg, #000 0%, transparent 70%);
+  animation: sol-grid 7s linear infinite, sol-grid-pulse 5s ease-in-out infinite;
+}
+@keyframes sol-grid { to { background-position: 28px 28px, 28px 28px; } }
+@keyframes sol-grid-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* light sweep that glides across every few seconds */
+.sol-card::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 45%;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: sol-sweep 8s ease-in-out calc(1s + var(--s, 0) * 1.6s) infinite;
+  pointer-events: none;
+}
+@keyframes sol-sweep {
+  0% { transform: translateX(-160%) skewX(-18deg); }
+  30%, 100% { transform: translateX(360%) skewX(-18deg); }
+}
+
+/* drifting glow orbs */
+.sol-orb {
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(34px);
+}
+.sol-orb-a {
+  top: -3.5rem;
+  right: -2.5rem;
+  width: 13rem;
+  height: 13rem;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.42), transparent 68%);
+  animation: sol-orb-a 9s ease-in-out calc(var(--s, 0) * -3s) infinite alternate;
+}
+.sol-orb-b {
+  bottom: -4rem;
+  left: -3rem;
+  width: 11rem;
+  height: 11rem;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
+  animation: sol-orb-b 11s ease-in-out calc(var(--s, 0) * -2s) infinite alternate;
+}
+@keyframes sol-orb-a {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.75; }
+  to { transform: translate3d(-34px, 30px, 0) scale(1.25); opacity: 1; }
+}
+@keyframes sol-orb-b {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.6; }
+  to { transform: translate3d(40px, -26px, 0) scale(1.3); opacity: 1; }
+}
+
+/* icon tile floats + sends out a soft ring; arrow keeps nudging right */
+.sol-icon { animation: hiw-float 5s ease-in-out calc(var(--s, 0) * -1.4s) infinite; }
+.sol-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  opacity: 0;
+  animation: hiw-ring 3.2s ease-out calc(var(--s, 0) * -1s) infinite;
+  pointer-events: none;
+}
+.sol-icon svg { transition: transform 0.45s var(--hiw-spring); }
+.sol-card:hover .sol-icon svg { transform: rotate(-10deg) scale(1.18); }
+.sol-arrow { animation: sol-nudge 1.8s ease-in-out calc(var(--s, 0) * -0.4s) infinite; }
+.sol-card:hover .sol-arrow { animation-duration: 0.9s; }
+@keyframes sol-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-eyebrow { opacity: 1; transform: none; transition: none; }
+  .sol-bob, .sol-card, .sol-card::before, .sol-card::after, .sol-orb, .sol-icon, .sol-icon::after, .sol-arrow {
+    animation: none !important;
+  }
+  .sol-card:hover { transform: none; }
+}
+
+
+/* --- "Platform" section motion (components/home/platform/Platform.tsx) ---
+   Entrance reuses .hiw-word / .hiw-sub / .hiw-pop / .sol-eyebrow. */
+.plat-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    transform 0.45s var(--hiw-ease),
+    box-shadow 0.45s var(--hiw-ease),
+    border-color 0.3s;
+}
+/* soft blue glow that fades in from the top corner on hover */
+.plat-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 60% at 0% 0%, rgba(37, 99, 235, 0.09), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.45s var(--hiw-ease);
+  pointer-events: none;
+}
+.plat-card:hover {
+  transform: translate3d(0, -6px, 0);
+  border-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 22px 44px -22px rgba(37, 99, 235, 0.35);
+}
+.plat-card:hover::before { opacity: 1; }
+
+/* icon tile: gentle float + soft ring, fills blue on hover */
+.plat-icon {
+  animation: hiw-float 5.5s ease-in-out calc(var(--s, 0) * -0.9s) infinite;
+  transition: background-color 0.35s, color 0.35s, border-color 0.35s, transform 0.45s var(--hiw-spring);
+}
+.plat-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid rgba(37, 99, 235, 0.45);
+  opacity: 0;
+  animation: hiw-ring 3.6s ease-out calc(var(--s, 0) * -0.7s) infinite;
+  pointer-events: none;
+}
+.plat-card:hover .plat-icon {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+  transform: rotate(-8deg) scale(1.1);
+}
+
+/* folder stage: breathing blue glow + live hint dot */
+.plat-glow {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(30rem, 92%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.2), rgba(37, 99, 235, 0.06) 45%, transparent 70%);
+  filter: blur(8px);
+  pointer-events: none;
+  animation: plat-breathe 7s ease-in-out infinite;
+}
+.plat-glow-b {
+  width: min(20rem, 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 70%);
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+@keyframes plat-breathe {
+  0%, 100% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+.plat-dot {
+  position: relative;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #2563eb;
+}
+.plat-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #2563eb;
+  animation: plat-ping 2s ease-out infinite;
+}
+@keyframes plat-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  80%, 100% { transform: scale(3); opacity: 0; }
+}
+
+.plat-btn { transition: transform 0.35s var(--hiw-ease), box-shadow 0.35s, border-color 0.3s; }
+.plat-btn:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(37, 99, 235, 0.4);
+  box-shadow: 0 10px 24px -12px rgba(37, 99, 235, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plat-icon, .plat-icon::after, .plat-glow, .plat-dot::after { animation: none !important; }
+  .plat-card:hover, .plat-btn:hover { transform: none; }
+}
+
+
 /* --- GooeyNav recoloured to the Robin navbar (components/layout/Navbar.tsx) --- */
 /* The blob colour itself is the `color` prop in Navbar.tsx (it is drawn in WebGL).
    These variables only recolour the link text. */

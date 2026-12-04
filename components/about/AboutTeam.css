@@ -1,0 +1,100 @@
+/* ===== About section: avatar circles + tech stack (used by AboutTeam.tsx / TechStack.tsx) ===== */
+
+/* ---- hover scale + tooltip (moved here from ProfileCard.css) ---- */
+.about-avatar { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes about-tip-in {
+  from { opacity: 0; transform: translate3d(calc(-50% + var(--tip-x, 0px)), 14px, 0) scale(0.6) rotate(0deg); }
+  to   { opacity: 1; transform: translate3d(calc(-50% + var(--tip-x, 0px)), 0, 0) scale(1) rotate(var(--tip-r, 0deg)); }
+}
+.about-tip {
+  animation: about-tip-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: translate3d(calc(-50% + var(--tip-x, 0px)), 0, 0) rotate(var(--tip-r, 0deg));
+  transition: transform 0.12s ease-out;
+}
+
+/* ---- circles: staggered pop-in when scrolled into view ---- */
+.about-pop {
+  opacity: 0;
+  transform: translateY(26px) scale(0.55);
+  transition:
+    opacity 0.6s ease,
+    transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: calc(var(--i, 0) * 140ms);
+}
+.about-stack[data-in="true"] .about-pop { opacity: 1; transform: none; }
+
+/* ---- continuous soft floating, each circle offset ---- */
+@keyframes about-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-9px); }
+}
+.about-bob { animation: about-bob 4.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+.about-stack:hover .about-bob { animation-play-state: paused; }
+
+/* ---- glowing halo + expanding rings behind the circles ---- */
+@keyframes about-halo {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.92); }
+  50%      { opacity: 0.95; transform: translate(-50%, -50%) scale(1.08); }
+}
+.about-halo {
+  width: min(30rem, 92vw);
+  height: 9.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(0, 136, 235, 0.38), rgba(15, 61, 138, 0.14) 55%, transparent 100%);
+  filter: blur(22px);
+  animation: about-halo 4.2s ease-in-out infinite;
+}
+
+@keyframes about-ring {
+  0%   { opacity: 0.55; transform: translate(-50%, -50%) scale(0.55); }
+  100% { opacity: 0;    transform: translate(-50%, -50%) scale(1.35); }
+}
+.about-ring {
+  width: 22rem;
+  height: 7.5rem;
+  max-width: 90vw;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(0, 136, 235, 0.45);
+  opacity: 0;
+  animation: about-ring 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* ---- tech stack ---- */
+.tech-title {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tech-stack[data-in="true"] .tech-title { opacity: 1; transform: none; }
+
+.tech-chip-wrap {
+  opacity: 0;
+  transform: translateY(18px) scale(0.92);
+  transition:
+    opacity 0.55s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.15s + var(--i, 0) * 70ms);
+}
+.tech-stack[data-in="true"] .tech-chip-wrap { opacity: 1; transform: none; }
+
+.tech-chip {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+.tech-chip:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0, 136, 235, 0.5);
+  box-shadow: 0 14px 28px -12px rgba(0, 136, 235, 0.55);
+}
+.tech-logo { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tech-chip:hover .tech-logo { transform: scale(1.18) rotate(-6deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .about-pop, .tech-title, .tech-chip-wrap { opacity: 1; transform: none; transition: none; }
+  .about-bob, .about-halo, .about-ring { animation: none; }
+  .about-ring { display: none; }
+  .about-tip { animation: none; }
+}

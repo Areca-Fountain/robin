@@ -106,7 +106,7 @@ export default function TrustHero() {
         {/* button */}
         <div className="th-rise mt-[clamp(1.5rem,3.5vw,3rem)]" style={{ "--delay": "1.3s" } as React.CSSProperties}>
           <Link
-            href="#get-started"
+            href="/register-company"
             className="th-cta inline-block rounded-full px-[clamp(1.6rem,3.4vw,2.4rem)] py-[clamp(0.7rem,1.5vw,1rem)] text-[clamp(1.05rem,2.3vw,1.75rem)] font-medium text-white"
           >
             Sign Up Today
