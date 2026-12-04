@@ -1,7 +1,8 @@
 import Hero from "@/components/home/hero/Hero";
 import TrustHero from "@/components/home/trust/TrustHero";
 import HowItWorks from "@/components/home/how-it-works/HowItWorks";
-import HomeSections from "@/components/home/sections/HomeSections";
+import Solutions from "@/components/home/solutions/Solutions";
+import Platform from "@/components/home/platform/Platform";
 
 export default function HomePage() {
   return (
@@ -9,7 +10,8 @@ export default function HomePage() {
       <Hero />
       <TrustHero />
       <HowItWorks />
-      <HomeSections />
+      <Solutions />
+      <Platform />
     </main>
   );
 }

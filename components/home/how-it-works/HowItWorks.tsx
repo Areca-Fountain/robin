@@ -72,6 +72,8 @@ const FLOW: { icon: LucideIcon; label: string }[] = [
   { icon: BadgeCheck, label: "Verified Proof" },
 ];
 
+const TITLE = "Three parties. One trusted record.";
+
 export default function HowItWorks() {
   return (
     <section
@@ -112,14 +114,25 @@ export default function HowItWorks() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         {/* header */}
         <Reveal className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-sky-400">
-            <span aria-hidden className="h-px w-6 bg-sky-400" />
+          <div className="hiw-eyebrow text-xs font-semibold uppercase tracking-[0.22em] text-sky-400">
             How it works
           </div>
-          <h2 className="mt-5 bg-gradient-to-b from-white via-white to-neutral-300 bg-clip-text text-[clamp(2.1rem,5.6vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.04em] text-transparent">
-            Three parties. One trusted record.
+          <h2 className="mt-5 text-[clamp(2.1rem,5.6vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.04em]">
+            <span className="sr-only">{TITLE}</span>
+            <span aria-hidden>
+              {TITLE.split(" ").map((word, i) => (
+                <span
+                  key={i}
+                  className="hiw-word bg-gradient-to-b from-white via-white to-neutral-300 bg-clip-text text-transparent"
+                  style={{ "--w": i } as CSSProperties}
+                >
+                  {word}
+                  {i < TITLE.split(" ").length - 1 ? "\u00A0" : ""}
+                </span>
+              ))}
+            </span>
           </h2>
-          <p className="mt-5 max-w-2xl text-[clamp(1rem,1.6vw,1.2rem)] leading-relaxed text-sky-100/75">
+          <p className="hiw-sub mt-5 max-w-2xl text-[clamp(1rem,1.6vw,1.2rem)] leading-relaxed text-sky-100/75">
             Robin lets employers issue tamper-proof service letters, puts professionals in control of their private
             career data, and gives verifiers instant, consent-backed proof.
           </p>
@@ -130,8 +143,8 @@ export default function HowItWorks() {
           {STEPS.map((step, i) => {
             const Icon = step.icon;
             return (
-              <li key={step.n} className="h-full">
-                <Reveal delay={i * 110} className="h-full">
+              <li key={step.n} className="hiw-lift h-full">
+                <Reveal delay={i * 140} className="hiw-pop h-full">
                   <SpotlightCard
                     theme="dark"
                     spotlightColor="#7cc4ff"
@@ -150,12 +163,12 @@ export default function HowItWorks() {
                     }
                   >
                     <div className="flex items-start justify-between">
-                      <span className="grid size-11 place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-sky-200">
+                      <span className="hiw-icon relative grid size-11 place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-sky-200" style={{ "--i": i } as CSSProperties}>
                         <Icon className="size-5" strokeWidth={1.75} aria-hidden />
                       </span>
                       <span
                         aria-hidden
-                        className="select-none text-[3.25rem] font-bold leading-none tracking-tighter text-white/[0.07]"
+                        className="hiw-num select-none text-[3.25rem] font-bold leading-none tracking-tighter text-white/[0.07]"
                       >
                         {step.n}
                       </span>
@@ -164,10 +177,14 @@ export default function HowItWorks() {
                     <h3 className="mt-6 text-xl font-semibold tracking-tight text-white">{step.title}</h3>
                     <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-400">{step.text}</p>
 
-                    <ul className="mt-6 space-y-3 border-t border-white/10 pt-5">
-                      {step.points.map((point) => (
-                        <li key={point} className="flex items-center gap-3 text-sm text-slate-200">
-                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/20">
+                    <ul className="hiw-points mt-6 space-y-3 border-t border-white/10 pt-5">
+                      {step.points.map((point, j) => (
+                        <li
+                          key={point}
+                          className="hiw-point flex items-center gap-3 text-sm text-slate-200"
+                          style={{ "--p": j } as CSSProperties}
+                        >
+                          <span className="hiw-check grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/20">
                             <Check className="size-3" strokeWidth={3} aria-hidden />
                           </span>
                           {point}
@@ -182,20 +199,20 @@ export default function HowItWorks() {
         </ol>
 
         {/* end-to-end flow */}
-        <Reveal delay={200} className="mt-[clamp(2rem,4vw,3.5rem)]">
+        <Reveal delay={200} className="hiw-flow mt-[clamp(2rem,4vw,3.5rem)]">
           <ol className="flex list-none flex-wrap items-center justify-center gap-y-3">
             {FLOW.map((item, i) => {
               const Icon = item.icon;
               return (
-                <li key={item.label} className="flex items-center">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-[#0a1630]/90 px-3.5 py-1.5 text-xs font-medium text-slate-100 backdrop-blur-sm sm:text-sm">
+                <li key={item.label} className="flex items-center" style={{ "--f": i } as CSSProperties}>
+                  <span className="hiw-pill inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-[#0a1630]/90 px-3.5 py-1.5 text-xs font-medium text-slate-100 backdrop-blur-sm sm:text-sm">
                     <Icon className="size-3.5 text-sky-400" strokeWidth={2} aria-hidden />
                     {item.label}
                   </span>
                   {i < FLOW.length - 1 && (
                     <span
                       aria-hidden
-                      className="mx-1 h-px w-6 bg-gradient-to-r from-sky-400/10 via-sky-400/50 to-sky-400/10 sm:mx-2 sm:w-12 lg:w-24"
+                      className="hiw-link mx-1 h-px w-6 bg-gradient-to-r from-sky-400/10 via-sky-400/50 to-sky-400/10 sm:mx-2 sm:w-12 lg:w-24"
                     />
                   )}
                 </li>
