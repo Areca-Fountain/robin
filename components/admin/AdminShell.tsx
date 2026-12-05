@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, LogOut, Menu, RefreshCw, Rocket, Network, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,22 +30,27 @@ export default function AdminShell<T extends string>({
   loading,
   onRefresh,
   onSignOut,
+  title,
   overlays,
   children,
 }: {
   items: AdminNavItem<T>[];
-  active: T;
+  /** null on sub-pages (e.g. /admin/midnight) where a route link is the active item */
+  active: T | null;
   onSelect: (id: T) => void;
   email: string;
   loading: boolean;
   onRefresh: () => void;
   onSignOut: () => void;
+  /** breadcrumb override for sub-pages */
+  title?: string;
   /** modals: kept outside the animated page so `position: fixed` covers the whole screen */
   overlays?: ReactNode;
   children: ReactNode;
 }) {
   const [drawer, setDrawer] = useState(false);
-  const current = items.find((i) => i.id === active)?.label;
+  const pathname = usePathname();
+  const current = title ?? items.find((i) => i.id === active)?.label;
 
   useEffect(() => {
     if (!drawer) return;
@@ -108,14 +114,26 @@ export default function AdminShell<T extends string>({
         <div>
           <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Midnight</p>
           <ul className="space-y-1">
-            {LINKS.map((l, i) => (
-              <li key={l.href} className="vf-row" style={{ "--i": items.length + i } as React.CSSProperties}>
-                <Link href={l.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-robin-navy transition-all duration-300 hover:translate-x-0.5 hover:bg-robin-blue/10">
-                  <l.icon className="size-[18px] shrink-0 text-robin-blue" />
-                  <span className="truncate">{l.label}</span>
-                </Link>
-              </li>
-            ))}
+            {LINKS.map((l, i) => {
+              const on = pathname === l.href;
+              return (
+                <li key={l.href} className="vf-row" style={{ "--i": items.length + i } as React.CSSProperties}>
+                  <Link
+                    href={l.href}
+                    aria-current={on ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-300",
+                      on
+                        ? "bg-linear-to-r from-robin-navy to-robin-blue font-semibold text-white shadow-[0_10px_24px_rgba(0,136,235,0.35)]"
+                        : "font-medium text-robin-navy hover:translate-x-0.5 hover:bg-robin-blue/10",
+                    )}
+                  >
+                    <l.icon className={cn("size-[18px] shrink-0", !on && "text-robin-blue")} />
+                    <span className="truncate">{l.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
@@ -174,7 +192,7 @@ export default function AdminShell<T extends string>({
           </button>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-10 pt-3 sm:px-8">
-          <div key={active} className="mx-auto w-full max-w-7xl space-y-5">{children}</div>
+          <div key={active ?? pathname} className="mx-auto w-full max-w-7xl space-y-5">{children}</div>
         </main>
       </div>
       {overlays}

@@ -1919,3 +1919,21 @@ input:focus-visible + .ai-switch { box-shadow: 0 0 0 4px rgba(0, 136, 235, 0.25)
 @media (prefers-reduced-motion: reduce) {
   .anim-donut { animation: none; }
 }
+
+/* ================================================================== */
+/* Admin: Midnight deploy (components/admin/DeployMidnightPanel.tsx)   */
+/* ================================================================== */
+@keyframes mn-indeterminate {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(340%); }
+}
+.mn-indeterminate {
+  width: 30%;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #0f3d8a, #0088eb 60%, #38bdf8);
+  animation: mn-indeterminate 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-indeterminate { animation: none; width: 100%; }
+}
