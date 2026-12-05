@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -35,7 +36,7 @@ interface RoleGateProps {
 
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-linear-to-br from-[#f5f9ff] via-[#eaf2fc] to-[#dce9fa] flex items-center justify-center p-6">
       {children}
     </div>
   );
@@ -71,9 +72,10 @@ export default function RoleGate({
   if (loading) {
     return (
       <Screen>
-        <p className="text-sm text-slate-500" role="status">
-          Checking your account…
-        </p>
+        <div className="flex flex-col items-center gap-4" role="status">
+          <Image src="/robin-bird.png" alt="" width={345} height={343} className="vp-breathe size-16" priority />
+          <p className="text-sm font-medium text-robin-navy">Checking your account…</p>
+        </div>
       </Screen>
     );
   }
