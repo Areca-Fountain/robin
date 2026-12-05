@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { authedPost } from "@/lib/client-auth";
@@ -17,6 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Building2, LayoutDashboard, UserCheck, Users } from "lucide-react";
+import AdminShell, { type AdminNavItem } from "@/components/admin/AdminShell";
+import AdminOverview from "@/components/admin/AdminOverview";
+import type { PlatformStats } from "@/lib/admin-analytics";
 
 interface CompanyApplication {
   id: string;
@@ -67,7 +70,7 @@ type DocTab = "letter" | "br" | "kyc";
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<AdminSection>("overview");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [platform, setPlatform] = useState<PlatformStats | null>(null);
 
   const [applications, setApplications] = useState<CompanyApplication[]>([]);
   const [registrars, setRegistrars] = useState<RegistrarProfile[]>([]);
@@ -133,6 +136,7 @@ export default function AdminDashboardPage() {
       adminEmail: string;
       applications: CompanyApplication[];
       registrars: RegistrarProfile[];
+      platform: PlatformStats;
     };
   }, [router]);
 
@@ -144,6 +148,7 @@ export default function AdminDashboardPage() {
       setAdminEmail(data.adminEmail);
       setApplications(data.applications);
       setRegistrars(data.registrars);
+      setPlatform(data.platform);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load admin data";
       setFeedbackMsg({ type: "error", text: msg });
@@ -169,6 +174,7 @@ export default function AdminDashboardPage() {
         setAdminEmail(data.adminEmail);
         setApplications(data.applications);
         setRegistrars(data.registrars);
+        setPlatform(data.platform);
       })
       .catch((err: unknown) => {
         if (!isMounted) return;
@@ -584,7 +590,7 @@ export default function AdminDashboardPage() {
         );
       case "Under Review":
         return (
-          <Badge className="bg-indigo-100 text-indigo-800 border-indigo-300 hover:bg-indigo-100">
+          <Badge className="bg-sky-100 text-robin-navy border-sky-300 hover:bg-sky-100">
             Under Review
           </Badge>
         );
@@ -625,134 +631,401 @@ export default function AdminDashboardPage() {
     };
   };
 
-  const navItems: { id: AdminSection; label: string; badge?: string }[] = [
-    { id: "overview", label: "Overview & Analytics" },
-    {
-      id: "company-submissions",
-      label: "Company Submissions",
-      badge: String(metrics.pendingReview),
-    },
-    {
-      id: "registrar-kyc",
-      label: "Registrar Verifications",
-      badge: String(metrics.pendingRegistrarKyc),
-    },
-    {
-      id: "manage-users",
-      label: "Manage Users & Plans",
-      badge: String(metrics.totalRegistrars + metrics.totalCompanies),
-    },
+  const navItems: AdminNavItem<AdminSection>[] = [
+    { id: "overview", label: "Overview & Analytics", icon: LayoutDashboard },
+    { id: "company-submissions", label: "Company Submissions", icon: Building2, badge: metrics.pendingReview },
+    { id: "registrar-kyc", label: "Registrar Verifications", icon: UserCheck, badge: metrics.pendingRegistrarKyc },
+    { id: "manage-users", label: "Manage Users & Plans", icon: Users },
   ];
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* LEFT SIDEBAR NAVIGATION */}
-      <aside className="w-full lg:w-68 bg-slate-900 text-slate-100 flex flex-col justify-between shrink-0 lg:min-h-screen">
-        <div>
-          <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-            <div>
-              <Link href="/" className="text-lg font-bold tracking-tight text-white">
-                Robin <span className="text-indigo-400">Admin</span>
-              </Link>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Verification &amp; Operations Panel
-              </p>
+  const selectSection = (id: AdminSection) => {
+    setFeedbackMsg(null);
+    setActiveSection(id);
+  };
+
+  const withApp = (id: string, run: (app: CompanyApplication) => void) => {
+    const app = applications.find((a) => a.id === id);
+    if (app) run(app);
+  };
+
+  const overlays = (
+    <>
+      {/* ADMIN EDIT COMPANY SUBMISSION MODAL */}
+      {editingApp && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Edit Submission Details</h2>
+                <p className="text-xs text-slate-500">
+                  Correct spelling, address, contact, or BR typos before approving verification.
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setEditingApp(null)}>
+                ✕
+              </Button>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden px-2.5 py-1.5 rounded bg-slate-800 text-xs text-slate-200"
-            >
-              {mobileMenuOpen ? "Close" : "Menu"}
-            </button>
-          </div>
-          <Link
-            href="/admin/midnight"
-            className="mx-3 mt-3 block rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700"
-          >
-            Deploy Midnight contract
-          </Link>
-          <Link
-            href="/admin/midnight/issuers"
-            className="mx-3 mt-3 block rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700"
-          >
-            Midnight issuers
-          </Link>
-          <nav className={`${mobileMenuOpen ? "block" : "hidden"} lg:block p-3 space-y-1.5`}>
-            {navItems.map((item) => {
-              const isActive = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setFeedbackMsg(null);
-                    setActiveSection(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ${
-                    isActive
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                  }`}
+
+            <form onSubmit={handleSaveEditDetails} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="admEditComp">Legal Company Name *</Label>
+                <Input
+                  id="admEditComp"
+                  value={editCompanyName}
+                  onChange={(e) => setEditCompanyName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditBr">Business Registration (BR) Number *</Label>
+                  <Input
+                    id="admEditBr"
+                    value={editBrNumber}
+                    onChange={(e) => setEditBrNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditPhone">Company Contact Number *</Label>
+                  <Input
+                    id="admEditPhone"
+                    type="tel"
+                    value={editContactNumber}
+                    onChange={(e) => setEditContactNumber(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="admEditAddress">Registered Office Address *</Label>
+                <Input
+                  id="admEditAddress"
+                  value={editOfficeAddress}
+                  onChange={(e) => setEditOfficeAddress(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditRepName">Representative Name *</Label>
+                  <Input
+                    id="admEditRepName"
+                    value={editRepName}
+                    onChange={(e) => setEditRepName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="admEditRepRole">Designation *</Label>
+                  <Input
+                    id="admEditRepRole"
+                    value={editRepRole}
+                    onChange={(e) => setEditRepRole(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingApp(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="bg-robin-navy hover:bg-robin-blue"
                 >
-                  <span>{item.label}</span>
-                  {item.badge !== undefined && (
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                        isActive ? "bg-indigo-500 text-white" : "bg-slate-800 text-slate-300"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div
-          className={`${
-            mobileMenuOpen ? "block" : "hidden"
-          } lg:block p-4 border-t border-slate-800 space-y-2`}
-        >
-          {adminEmail && (
-            <p className="text-[11px] text-slate-400 truncate" title={adminEmail}>
-              Signed in as {adminEmail}
-            </p>
-          )}
-          <Link
-            href="/"
-            className="block w-full text-center py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-medium"
-          >
-            ← Back to Robin Portal
-          </Link>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="block w-full text-center py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-medium"
-          >
-            Sign Out
-          </button>
-        </div>
-      </aside>
-
-      {/* MAIN ADMIN WORKSPACE */}
-      <main className="flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border shadow-2xs">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              {navItems.find((n) => n.id === activeSection)?.label}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Robin Team Control Center — Verify company BR documents, registrar NIC/BR KYC, and manage system users.
-            </p>
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
           </div>
-          <Button variant="outline" onClick={fetchAllAdminData} disabled={loading}>
-            {loading ? "Refreshing..." : "Refresh All Data"}
-          </Button>
         </div>
+      )}
+
+      {/* COMPANY SUBMISSION PREVIEW MODAL */}
+      {selectedApp && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border">
+            <div className="px-6 py-4 border-b flex items-center justify-between bg-slate-50">
+              <div>
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xl font-bold text-slate-900">{selectedApp.company_name}</h2>
+                  {getStatusBadge(selectedApp.status)}
+                  <Badge
+                    className={
+                      selectedApp.subscription_plan === "Premium"
+                        ? "bg-sky-100 text-robin-navy border-sky-300"
+                        : "bg-slate-100 text-slate-700"
+                    }
+                  >
+                    {selectedApp.subscription_plan || "Free"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  BR: {selectedApp.br_number} • Company Login Gmail:{" "}
+                  <strong>{selectedApp.company_email || selectedApp.rep_email}</strong>
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedApp(null)}>
+                ✕ Close
+              </Button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-6 flex-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl border">
+                <div>
+                  <span className="text-xs uppercase font-semibold text-slate-400 block">
+                    Registered Office Address
+                  </span>
+                  <p className="font-medium text-slate-900 mt-0.5">
+                    {selectedApp.office_address || "Not provided"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs uppercase font-semibold text-slate-400 block">
+                    Company Contact Number
+                  </span>
+                  <p className="font-medium text-slate-900 mt-0.5">
+                    {selectedApp.contact_number || "Not provided"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs uppercase font-semibold text-slate-400 block">
+                    Contact / Representative
+                  </span>
+                  <p className="font-medium text-slate-900 mt-0.5">
+                    {selectedApp.rep_name} ({selectedApp.rep_role})
+                  </p>
+                  <p className="text-xs text-slate-600">{selectedApp.rep_email}</p>
+                </div>
+
+                <div>
+                  <span className="text-xs uppercase font-semibold text-slate-400 block">
+                    Cardano Wallet Address
+                  </span>
+                  <code className="text-xs font-mono text-robin-navy break-all block mt-0.5">
+                    {selectedApp.wallet_address}
+                  </code>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={activeDocTab === "br" ? "default" : "outline"}
+                      onClick={() => setActiveDocTab("br")}
+                    >
+                      1. Company BR
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={activeDocTab === "letter" ? "default" : "outline"}
+                      onClick={() => setActiveDocTab("letter")}
+                    >
+                      2. Authorization Letter
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={activeDocTab === "kyc" ? "default" : "outline"}
+                      onClick={() => setActiveDocTab("kyc")}
+                    >
+                      3. Additional KYC
+                    </Button>
+                  </div>
+
+                  {(() => {
+                    const docInfo = getActiveDocumentInfo(selectedApp);
+                    return (
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            handleDownloadDocument(docInfo.url, docInfo.fileName, selectedApp)
+                          }
+                        >
+                          ↓ Download {docInfo.title}
+                        </Button>
+                        <a
+                          href={docInfo.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                        >
+                          Open Tab ↗
+                        </a>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {(() => {
+                  const docInfo = getActiveDocumentInfo(selectedApp);
+                  const isImage = /\.(png|jpe?g|webp|gif)$/i.test(docInfo.url.split("?")[0]);
+
+                  return (
+                    <div className="border rounded-xl overflow-hidden bg-slate-100 min-h-[380px] flex items-center justify-center">
+                      {isImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={docInfo.url}
+                          alt={docInfo.title}
+                          className="max-h-[450px] w-auto object-contain"
+                        />
+                      ) : (
+                        <iframe
+                          src={docInfo.url}
+                          title={docInfo.title}
+                          className="w-full h-[420px] border-0"
+                        />
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t bg-slate-50 flex items-center justify-between">
+              <span className="text-xs text-slate-500">
+                {selectedApp.status === "Rejected"
+                  ? "This submission was permanently rejected and cannot be approved."
+                  : "Approving verifies this company and enables Verified badges on their Service Letters."}
+              </span>
+              <div className="flex gap-3">
+                <Button
+                  variant="destructive"
+                  disabled={updatingId === selectedApp.id || selectedApp.status === "Rejected"}
+                  onClick={() => handleCompanyStatusUpdate(selectedApp, "Rejected")}
+                >
+                  {updatingId === selectedApp.id ? "Updating..." : "Reject Submission"}
+                </Button>
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40"
+                  disabled={
+                    updatingId === selectedApp.id ||
+                    selectedApp.status === "Verified" ||
+                    selectedApp.status === "Rejected"
+                  }
+                  onClick={() => handleCompanyStatusUpdate(selectedApp, "Verified")}
+                >
+                  {updatingId === selectedApp.id ? "Updating..." : "Approve & Verify"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* REGISTRAR KYC PREVIEW MODAL */}
+      {selectedRegistrar && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Registrar KYC: {selectedRegistrar.full_name}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Category: {selectedRegistrar.registrar_type} •{" "}
+                  {selectedRegistrar.registrar_type === "Individual" ? "NIC" : "BR"}:{" "}
+                  <strong>{selectedRegistrar.nic_or_br_number}</strong>
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedRegistrar(null)}>
+                ✕ Close
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border">
+              <div>
+                <span className="text-slate-400 block">Private Contact</span>
+                <strong>{selectedRegistrar.contact_number || "N/A"}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Private Address</span>
+                <strong>{selectedRegistrar.private_address || "N/A"}</strong>
+              </div>
+            </div>
+
+            {selectedRegistrar.verification_doc_url ? (
+              <div className="border rounded-xl overflow-hidden bg-slate-100 min-h-[300px] flex items-center justify-center">
+                {/\.(png|jpe?g|webp|gif)$/i.test(selectedRegistrar.verification_doc_url.split("?")[0]) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={selectedRegistrar.verification_doc_url}
+                    alt="Registrar KYC Document"
+                    className="max-h-[360px] w-auto object-contain"
+                  />
+                ) : (
+                  <iframe
+                    src={selectedRegistrar.verification_doc_url}
+                    title="Registrar KYC Document"
+                    className="w-full h-[340px] border-0"
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="py-10 text-center text-xs text-slate-500 border rounded-xl">
+                No NIC / BR document uploaded yet.
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2 border-t">
+              <Button
+                variant="destructive"
+                disabled={
+                  updatingRegistrarId === selectedRegistrar.user_id ||
+                  selectedRegistrar.verification_status === "Rejected"
+                }
+                onClick={() => handleRegistrarKycUpdate(selectedRegistrar, "Rejected")}
+              >
+                Reject KYC
+              </Button>
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40"
+                disabled={
+                  updatingRegistrarId === selectedRegistrar.user_id ||
+                  selectedRegistrar.verification_status === "Verified" ||
+                  selectedRegistrar.verification_status === "Rejected"
+                }
+                onClick={() => handleRegistrarKycUpdate(selectedRegistrar, "Verified")}
+              >
+                Approve Registrar KYC
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <AdminShell
+      items={navItems}
+      active={activeSection}
+      onSelect={selectSection}
+      email={adminEmail}
+      loading={loading}
+      onRefresh={() => void fetchAllAdminData()}
+      onSignOut={() => void handleSignOut()}
+      overlays={overlays}
+    >
+        {activeSection !== "overview" && (
+          <h1 className="anim-rise text-3xl font-bold tracking-tight text-robin-navy">
+            {navItems.find((n) => n.id === activeSection)?.label}
+          </h1>
+        )}
 
         {feedbackMsg && (
           <div
@@ -768,135 +1041,17 @@ export default function AdminDashboardPage() {
 
         {/* 1. OVERVIEW & ANALYTICS */}
         {activeSection === "overview" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Total Companies</CardDescription>
-                  <CardTitle className="text-2xl">{metrics.totalCompanies}</CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Pending / In Review</CardDescription>
-                  <CardTitle className="text-2xl text-amber-600">
-                    {metrics.pendingReview}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Verified Companies</CardDescription>
-                  <CardTitle className="text-2xl text-emerald-600">
-                    {metrics.verifiedCompanies}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Rejected Companies</CardDescription>
-                  <CardTitle className="text-2xl text-red-600">
-                    {metrics.rejectedCompanies}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Total Registrars</CardDescription>
-                  <CardTitle className="text-2xl text-indigo-600">
-                    {metrics.totalRegistrars}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Pending Registrar KYC</CardDescription>
-                  <CardTitle className="text-2xl text-amber-600">
-                    {metrics.pendingRegistrarKyc}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-            </div>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg">
-                    Awaiting Admin Verification ({metrics.pendingReview})
-                  </CardTitle>
-                  <CardDescription>
-                    Company registrations currently in Pending or Under Review status.
-                  </CardDescription>
-                </div>
-                <Button
-                  size="sm"
-                  onClick={() => setActiveSection("company-submissions")}
-                  className="bg-indigo-600 hover:bg-indigo-700"
-                >
-                  Open Full Queue →
-                </Button>
-              </CardHeader>
-              <CardContent>
-                {applications.filter(
-                  (a) => a.status === "Pending" || a.status === "Under Review"
-                ).length === 0 ? (
-                  <p className="text-sm text-slate-500 py-8 text-center">
-                    All company submissions have been reviewed!
-                  </p>
-                ) : (
-                  <div className="divide-y border rounded-xl">
-                    {applications
-                      .filter((a) => a.status === "Pending" || a.status === "Under Review")
-                      .slice(0, 5)
-                      .map((app) => (
-                        <div
-                          key={app.id}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-900">
-                                {app.company_name}
-                              </span>
-                              {getStatusBadge(app.status)}
-                              <Badge
-                                className={
-                                  app.subscription_plan === "Premium"
-                                    ? "bg-indigo-100 text-indigo-800 border-indigo-300"
-                                    : "bg-slate-100 text-slate-700"
-                                }
-                              >
-                                {app.subscription_plan || "Free"}
-                              </Badge>
-                            </div>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                              BR: {app.br_number} • Company Gmail:{" "}
-                              {app.company_email || app.rep_email}
-                            </p>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handlePreviewClick(app)}
-                            >
-                              Inspect Docs
-                            </Button>
-                            <Button
-                              size="sm"
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                              onClick={() => handleCompanyStatusUpdate(app, "Verified")}
-                            >
-                              Approve
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+          <AdminOverview
+            applications={applications}
+            registrars={registrars}
+            platform={platform}
+            loading={loading}
+            busyId={updatingId}
+            onInspect={(id) => withApp(id, (app) => void handlePreviewClick(app))}
+            onApprove={(id) => withApp(id, (app) => void handleCompanyStatusUpdate(app, "Verified"))}
+            onOpenQueue={() => selectSection("company-submissions")}
+            onOpenRegistrars={() => selectSection("registrar-kyc")}
+          />
         )}
 
         {/* 2. COMPANY SUBMISSIONS */}
@@ -997,7 +1152,7 @@ export default function AdminDashboardPage() {
                                 <Badge
                                   className={
                                     plan === "Premium"
-                                      ? "bg-indigo-100 text-indigo-800 border-indigo-300"
+                                      ? "bg-sky-100 text-robin-navy border-sky-300"
                                       : "bg-slate-100 text-slate-700"
                                   }
                                 >
@@ -1231,7 +1386,7 @@ export default function AdminDashboardPage() {
                               <Badge
                                 className={
                                   reg.subscription_plan === "Premium"
-                                    ? "bg-indigo-100 text-indigo-800 border-indigo-300"
+                                    ? "bg-sky-100 text-robin-navy border-sky-300"
                                     : "bg-slate-100 text-slate-700"
                                 }
                               >
@@ -1252,7 +1407,7 @@ export default function AdminDashboardPage() {
                               </Button>
                               <Button
                                 size="sm"
-                                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                className="bg-robin-navy hover:bg-robin-blue text-white"
                                 disabled={
                                   updatingRegistrarId === reg.user_id ||
                                   reg.subscription_plan === "Premium"
@@ -1317,7 +1472,7 @@ export default function AdminDashboardPage() {
                               <Badge
                                 className={
                                   currentPlan === "Premium"
-                                    ? "bg-indigo-100 text-indigo-800 border-indigo-300"
+                                    ? "bg-sky-100 text-robin-navy border-sky-300"
                                     : "bg-slate-100 text-slate-700"
                                 }
                               >
@@ -1335,7 +1490,7 @@ export default function AdminDashboardPage() {
                               </Button>
                               <Button
                                 size="sm"
-                                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                className="bg-robin-navy hover:bg-robin-blue text-white"
                                 disabled={updatingId === app.id || currentPlan === "Premium"}
                                 onClick={() => handleCompanyPlanOverride(app, "Premium")}
                               >
@@ -1352,365 +1507,6 @@ export default function AdminDashboardPage() {
             </Card>
           </div>
         )}
-      </main>
-
-      {/* ADMIN EDIT COMPANY SUBMISSION MODAL */}
-      {editingApp && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Edit Submission Details</h2>
-                <p className="text-xs text-slate-500">
-                  Correct spelling, address, contact, or BR typos before approving verification.
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setEditingApp(null)}>
-                ✕
-              </Button>
-            </div>
-
-            <form onSubmit={handleSaveEditDetails} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="admEditComp">Legal Company Name *</Label>
-                <Input
-                  id="admEditComp"
-                  value={editCompanyName}
-                  onChange={(e) => setEditCompanyName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="admEditBr">Business Registration (BR) Number *</Label>
-                  <Input
-                    id="admEditBr"
-                    value={editBrNumber}
-                    onChange={(e) => setEditBrNumber(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="admEditPhone">Company Contact Number *</Label>
-                  <Input
-                    id="admEditPhone"
-                    type="tel"
-                    value={editContactNumber}
-                    onChange={(e) => setEditContactNumber(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="admEditAddress">Registered Office Address *</Label>
-                <Input
-                  id="admEditAddress"
-                  value={editOfficeAddress}
-                  onChange={(e) => setEditOfficeAddress(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="admEditRepName">Representative Name *</Label>
-                  <Input
-                    id="admEditRepName"
-                    value={editRepName}
-                    onChange={(e) => setEditRepName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="admEditRepRole">Designation *</Label>
-                  <Input
-                    id="admEditRepRole"
-                    value={editRepRole}
-                    onChange={(e) => setEditRepRole(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <Button type="button" variant="outline" onClick={() => setEditingApp(null)}>
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={savingEdit}
-                  className="bg-indigo-600 hover:bg-indigo-700"
-                >
-                  {savingEdit ? "Saving..." : "Save Changes"}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* COMPANY SUBMISSION PREVIEW MODAL */}
-      {selectedApp && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border">
-            <div className="px-6 py-4 border-b flex items-center justify-between bg-slate-50">
-              <div>
-                <div className="flex items-center gap-3">
-                  <h2 className="text-xl font-bold text-slate-900">{selectedApp.company_name}</h2>
-                  {getStatusBadge(selectedApp.status)}
-                  <Badge
-                    className={
-                      selectedApp.subscription_plan === "Premium"
-                        ? "bg-indigo-100 text-indigo-800 border-indigo-300"
-                        : "bg-slate-100 text-slate-700"
-                    }
-                  >
-                    {selectedApp.subscription_plan || "Free"}
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  BR: {selectedApp.br_number} • Company Login Gmail:{" "}
-                  <strong>{selectedApp.company_email || selectedApp.rep_email}</strong>
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedApp(null)}>
-                ✕ Close
-              </Button>
-            </div>
-
-            <div className="p-6 overflow-y-auto space-y-6 flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl border">
-                <div>
-                  <span className="text-xs uppercase font-semibold text-slate-400 block">
-                    Registered Office Address
-                  </span>
-                  <p className="font-medium text-slate-900 mt-0.5">
-                    {selectedApp.office_address || "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-xs uppercase font-semibold text-slate-400 block">
-                    Company Contact Number
-                  </span>
-                  <p className="font-medium text-slate-900 mt-0.5">
-                    {selectedApp.contact_number || "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-xs uppercase font-semibold text-slate-400 block">
-                    Contact / Representative
-                  </span>
-                  <p className="font-medium text-slate-900 mt-0.5">
-                    {selectedApp.rep_name} ({selectedApp.rep_role})
-                  </p>
-                  <p className="text-xs text-slate-600">{selectedApp.rep_email}</p>
-                </div>
-
-                <div>
-                  <span className="text-xs uppercase font-semibold text-slate-400 block">
-                    Cardano Wallet Address
-                  </span>
-                  <code className="text-xs font-mono text-indigo-700 break-all block mt-0.5">
-                    {selectedApp.wallet_address}
-                  </code>
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant={activeDocTab === "br" ? "default" : "outline"}
-                      onClick={() => setActiveDocTab("br")}
-                    >
-                      1. Company BR
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={activeDocTab === "letter" ? "default" : "outline"}
-                      onClick={() => setActiveDocTab("letter")}
-                    >
-                      2. Authorization Letter
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={activeDocTab === "kyc" ? "default" : "outline"}
-                      onClick={() => setActiveDocTab("kyc")}
-                    >
-                      3. Additional KYC
-                    </Button>
-                  </div>
-
-                  {(() => {
-                    const docInfo = getActiveDocumentInfo(selectedApp);
-                    return (
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            handleDownloadDocument(docInfo.url, docInfo.fileName, selectedApp)
-                          }
-                        >
-                          ↓ Download {docInfo.title}
-                        </Button>
-                        <a
-                          href={docInfo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
-                        >
-                          Open Tab ↗
-                        </a>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {(() => {
-                  const docInfo = getActiveDocumentInfo(selectedApp);
-                  const isImage = /\.(png|jpe?g|webp|gif)$/i.test(docInfo.url.split("?")[0]);
-
-                  return (
-                    <div className="border rounded-xl overflow-hidden bg-slate-100 min-h-[380px] flex items-center justify-center">
-                      {isImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={docInfo.url}
-                          alt={docInfo.title}
-                          className="max-h-[450px] w-auto object-contain"
-                        />
-                      ) : (
-                        <iframe
-                          src={docInfo.url}
-                          title={docInfo.title}
-                          className="w-full h-[420px] border-0"
-                        />
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-
-            <div className="px-6 py-4 border-t bg-slate-50 flex items-center justify-between">
-              <span className="text-xs text-slate-500">
-                {selectedApp.status === "Rejected"
-                  ? "This submission was permanently rejected and cannot be approved."
-                  : "Approving verifies this company and enables Verified badges on their Service Letters."}
-              </span>
-              <div className="flex gap-3">
-                <Button
-                  variant="destructive"
-                  disabled={updatingId === selectedApp.id || selectedApp.status === "Rejected"}
-                  onClick={() => handleCompanyStatusUpdate(selectedApp, "Rejected")}
-                >
-                  {updatingId === selectedApp.id ? "Updating..." : "Reject Submission"}
-                </Button>
-                <Button
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40"
-                  disabled={
-                    updatingId === selectedApp.id ||
-                    selectedApp.status === "Verified" ||
-                    selectedApp.status === "Rejected"
-                  }
-                  onClick={() => handleCompanyStatusUpdate(selectedApp, "Verified")}
-                >
-                  {updatingId === selectedApp.id ? "Updating..." : "Approve & Verify"}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* REGISTRAR KYC PREVIEW MODAL */}
-      {selectedRegistrar && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-5 border max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Registrar KYC: {selectedRegistrar.full_name}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Category: {selectedRegistrar.registrar_type} •{" "}
-                  {selectedRegistrar.registrar_type === "Individual" ? "NIC" : "BR"}:{" "}
-                  <strong>{selectedRegistrar.nic_or_br_number}</strong>
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedRegistrar(null)}>
-                ✕ Close
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border">
-              <div>
-                <span className="text-slate-400 block">Private Contact</span>
-                <strong>{selectedRegistrar.contact_number || "N/A"}</strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block">Private Address</span>
-                <strong>{selectedRegistrar.private_address || "N/A"}</strong>
-              </div>
-            </div>
-
-            {selectedRegistrar.verification_doc_url ? (
-              <div className="border rounded-xl overflow-hidden bg-slate-100 min-h-[300px] flex items-center justify-center">
-                {/\.(png|jpe?g|webp|gif)$/i.test(selectedRegistrar.verification_doc_url.split("?")[0]) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={selectedRegistrar.verification_doc_url}
-                    alt="Registrar KYC Document"
-                    className="max-h-[360px] w-auto object-contain"
-                  />
-                ) : (
-                  <iframe
-                    src={selectedRegistrar.verification_doc_url}
-                    title="Registrar KYC Document"
-                    className="w-full h-[340px] border-0"
-                  />
-                )}
-              </div>
-            ) : (
-              <div className="py-10 text-center text-xs text-slate-500 border rounded-xl">
-                No NIC / BR document uploaded yet.
-              </div>
-            )}
-
-            <div className="flex justify-end gap-3 pt-2 border-t">
-              <Button
-                variant="destructive"
-                disabled={
-                  updatingRegistrarId === selectedRegistrar.user_id ||
-                  selectedRegistrar.verification_status === "Rejected"
-                }
-                onClick={() => handleRegistrarKycUpdate(selectedRegistrar, "Rejected")}
-              >
-                Reject KYC
-              </Button>
-              <Button
-                className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40"
-                disabled={
-                  updatingRegistrarId === selectedRegistrar.user_id ||
-                  selectedRegistrar.verification_status === "Verified" ||
-                  selectedRegistrar.verification_status === "Rejected"
-                }
-                onClick={() => handleRegistrarKycUpdate(selectedRegistrar, "Verified")}
-              >
-                Approve Registrar KYC
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    </AdminShell>
   );
 }

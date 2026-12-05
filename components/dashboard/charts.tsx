@@ -274,7 +274,15 @@ export interface TrendSeries {
   dashed?: boolean;
 }
 
-export function TrendChart({ labels, series }: { labels: string[]; series: TrendSeries[] }) {
+export function TrendChart({
+  labels,
+  series,
+  ariaLabel = "Letters issued over time",
+}: {
+  labels: string[];
+  series: TrendSeries[];
+  ariaLabel?: string;
+}) {
   const gid = safeId(useId());
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -314,7 +322,7 @@ export function TrendChart({ labels, series }: { labels: string[]; series: Trend
       onPointerMove={onMove}
       onPointerLeave={() => setHover(null)}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Letters issued over time">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={ariaLabel}>
         <defs>
           {series.map((s, i) => (
             <linearGradient key={s.name} id={`${gid}-a${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -334,8 +342,8 @@ export function TrendChart({ labels, series }: { labels: string[]; series: Trend
         ))}
 
         {labels.map((lab, i) =>
-          i % labelEvery === 0 || i === n - 1 ? (
-            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">
+          (i % labelEvery === 0 && n - 1 - i >= labelEvery / 2) || i === n - 1 ? (
+            <text key={i} x={x(i)} y={H - 8} textAnchor={n > 1 && i === n - 1 ? "end" : "middle"} fontSize="10" fill="#64748b">
               {lab}
             </text>
           ) : null,

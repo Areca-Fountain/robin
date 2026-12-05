@@ -1911,3 +1911,11 @@ input:focus-visible + .ai-switch { box-shadow: 0 0 0 4px rgba(0, 136, 235, 0.25)
   .cl-seal { transform: rotate(-9deg); }
   .cl-input__icon { transition: none; }
 }
+
+/* --- admin overview: status donut sweeps in --- */
+@keyframes donut-in { from { opacity: 0; transform: rotate(-120deg) scale(0.85); } to { opacity: 1; transform: none; } }
+.anim-donut { transform-origin: 60px 60px; animation: donut-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-donut { animation: none; }
+}
