@@ -15,24 +15,27 @@ export interface MidnightServiceUris {
 }
 
 /**
- * Default Preprod endpoints (hosted by Blockfrost since Oct 2026).
- * Requires a Midnight Preprod project_id from blockfrost.io.
+ * Default Preprod endpoints for the BROWSER.
+ *
+ * The Blockfrost project id is a secret, so it is NOT read here (anything in this file is
+ * bundled for the browser). Indexer reads go through our own server route
+ * (/api/midnight-indexer), which adds MIDNIGHT_BLOCKFROST_KEY on the server.
+ *
+ * The connected wallet (Lace) supplies its own indexer/node URIs, which take priority.
+ * The websocket and node URIs below are only fallbacks: set NEXT_PUBLIC_MIDNIGHT_INDEXER_WS_URI
+ * / NEXT_PUBLIC_MIDNIGHT_NODE_URI to a public endpoint if you need them without a wallet.
  */
 export function getDefaultMidnightUris(): MidnightServiceUris {
-  const projectId = process.env.NEXT_PUBLIC_MIDNIGHT_BLOCKFROST_KEY || '';
-  const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const wsOrigin = origin.replace(/^http/, 'ws');
 
   return {
     indexerUri:
-      process.env.NEXT_PUBLIC_MIDNIGHT_INDEXER_URI ||
-      `https://midnight-preprod.blockfrost.io/api/v0${query}`,
+      process.env.NEXT_PUBLIC_MIDNIGHT_INDEXER_URI || `${origin}/api/midnight-indexer`,
     indexerWsUri:
-      process.env.NEXT_PUBLIC_MIDNIGHT_INDEXER_WS_URI ||
-      `wss://midnight-preprod.blockfrost.io/api/v0/ws${query}`,
+      process.env.NEXT_PUBLIC_MIDNIGHT_INDEXER_WS_URI || `${wsOrigin}/api/midnight-indexer/ws`,
     proverServerUri:
       process.env.NEXT_PUBLIC_MIDNIGHT_PROVER_URI || 'http://localhost:6300',
-    substrateNodeUri:
-      process.env.NEXT_PUBLIC_MIDNIGHT_NODE_URI ||
-      `https://rpc.midnight-preprod.blockfrost.io${query}`,
+    substrateNodeUri: process.env.NEXT_PUBLIC_MIDNIGHT_NODE_URI || '',
   };
 }

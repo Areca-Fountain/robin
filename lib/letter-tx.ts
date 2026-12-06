@@ -24,11 +24,9 @@ export interface ScriptUtxoRef {
 }
 
 function getProvider() {
-  const key = process.env.NEXT_PUBLIC_BLOCKFROST_KEY;
-  if (!key) {
-    throw new Error("Missing NEXT_PUBLIC_BLOCKFROST_KEY in .env.local (restart npm run dev).");
-  }
-  return new BlockfrostProvider(key);
+  // The Blockfrost key stays on the server (BLOCKFROST_KEY). The browser talks to our own
+  // proxy at /api/blockfrost, which adds the key. See app/api/blockfrost/[...path]/route.ts.
+  return new BlockfrostProvider(`${window.location.origin}/api/blockfrost`);
 }
 
 /**

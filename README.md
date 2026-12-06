@@ -369,7 +369,6 @@ Open <http://localhost:3000>.
 | `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Supabase anon key (browser) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only** | Supabase service-role key |
-| `NEXT_PUBLIC_BLOCKFROST_KEY` | Public | Cardano Preprod key used by the browser to build transactions |
 | `BLOCKFROST_KEY` | **Server only** | Cardano Preprod key for server-side chain reads |
 | `BLOCKFROST_URL` | Server only | Optional. Defaults to `https://cardano-preprod.blockfrost.io/api/v0` |
 | `ADMIN_EMAILS` | **Server only** | Comma-separated emails of Robin admins |
@@ -381,7 +380,7 @@ Open <http://localhost:3000>.
 | `ROBIN_API_RATE_LIMIT_PER_MIN` | Server only | API calls per minute per key. Defaults to 60 |
 | `NEXT_PUBLIC_MIDNIGHT_ENABLED` | Public | `true` to turn the private-letters feature on |
 | `NEXT_PUBLIC_MIDNIGHT_NETWORK_ID` | Public | `preprod` |
-| `NEXT_PUBLIC_MIDNIGHT_BLOCKFROST_KEY` | Public | Midnight Preprod project ID (visible in the browser; use a Preprod project only) |
+| `MIDNIGHT_BLOCKFROST_KEY` | **Server only** | Midnight Preprod project ID (used by the server-side indexer proxy and the deploy script) |
 | `NEXT_PUBLIC_MIDNIGHT_PROVER_URI` | Public | Proof server URL, `http://localhost:6300` locally |
 | `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS` | Public | The deployed contract address, on one line with no spaces or quotes |
 

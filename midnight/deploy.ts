@@ -15,11 +15,12 @@ import { witnesses, createEmptyPrivateState } from './witnesses';
 
 async function main() {
   const seedHex = process.env.MIDNIGHT_DEPLOYER_SEED;
-  const blockfrostKey = process.env.NEXT_PUBLIC_MIDNIGHT_BLOCKFROST_KEY;
+  const blockfrostKey =
+    process.env.MIDNIGHT_BLOCKFROST_KEY ?? process.env.NEXT_PUBLIC_MIDNIGHT_BLOCKFROST_KEY;
 
   if (!seedHex || !blockfrostKey) {
     throw new Error(
-      'Set MIDNIGHT_DEPLOYER_SEED (64-hex) and NEXT_PUBLIC_MIDNIGHT_BLOCKFROST_KEY in .env.local'
+      'Set MIDNIGHT_DEPLOYER_SEED (64-hex) and MIDNIGHT_BLOCKFROST_KEY in .env.local'
     );
   }
 
