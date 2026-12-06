@@ -48,8 +48,6 @@ next-env.d.ts
 !.vscode/extensions.json
 .idea
 
-/midnight/managed/
-/public/midnight/managed/
 
 /midnight/deployment.json
 robin-midnight-admin-secret.json
