@@ -1,0 +1,156 @@
+/* ================================================================== */
+/* Employee proof portal (components/verify/EmployeeProofPortal.tsx)   */
+/* Brand: navy #0f3d8a, blue #0088eb, sky #38bdf8                       */
+/* Reuses .vf-* and .vp-* from globals.css. Everything here is "pv-".  */
+/* ================================================================== */
+
+/* ---------- drop zone ---------- */
+@keyframes pv-march { to { background-position: 28px 0, -28px 100%, 0 -28px, 100% 28px; } }
+.pv-drop {
+  position: relative;
+  border-radius: 1.75rem;
+  background-color: rgba(240, 249, 255, 0.55);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(15, 61, 138, 0.38) 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(90deg, rgba(15, 61, 138, 0.38) 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(0deg, rgba(15, 61, 138, 0.38) 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(0deg, rgba(15, 61, 138, 0.38) 0 14px, transparent 14px 28px);
+  background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: no-repeat;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s, box-shadow 0.35s;
+}
+.pv-drop:hover { background-color: rgba(224, 242, 254, 0.8); }
+.pv-drop[data-over="true"] {
+  transform: scale(1.015);
+  background-color: rgba(186, 230, 253, 0.65);
+  box-shadow: 0 0 0 6px rgba(0, 136, 235, 0.14), 0 18px 50px rgba(15, 61, 138, 0.22);
+  animation: pv-march 0.9s linear infinite;
+}
+@keyframes pv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.pv-float { animation: pv-float 2.6s ease-in-out infinite; }
+.pv-drop[data-over="true"] .pv-float { animation-duration: 0.9s; }
+@keyframes pv-rings { 0% { transform: scale(0.7); opacity: 0.6; } 100% { transform: scale(1.6); opacity: 0; } }
+.pv-ring { animation: pv-rings 2.4s ease-out infinite; }
+.pv-ring:nth-child(2) { animation-delay: 1.2s; }
+
+/* ---------- request card: soft moving light ---------- */
+@keyframes pv-aurora { 0% { transform: translate3d(-12%, 0, 0); } 50% { transform: translate3d(12%, 6%, 0); } 100% { transform: translate3d(-12%, 0, 0); } }
+.pv-aurora {
+  position: absolute;
+  inset: -40% -20%;
+  background: radial-gradient(40% 40% at 30% 40%, rgba(56, 189, 248, 0.38), transparent 70%),
+    radial-gradient(35% 35% at 75% 60%, rgba(0, 136, 235, 0.35), transparent 70%);
+  animation: pv-aurora 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ---------- credential card ---------- */
+.pv-tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out, box-shadow 0.3s;
+  will-change: transform;
+}
+.pv-tilt[data-active="true"] { transition: transform 0.05s linear, box-shadow 0.3s; }
+.pv-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.28), transparent 60%);
+}
+.pv-tilt[data-active="true"] .pv-glare { opacity: 1; }
+
+/* the card slides in as if it was just inserted */
+@keyframes pv-insert {
+  0%   { opacity: 0; transform: translate3d(0, 34px, 0) scale(0.94) rotateX(18deg); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.pv-insert { animation: pv-insert 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* scan line passes over the card once after loading */
+@keyframes pv-scan { 0% { top: -10%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 105%; opacity: 0; } }
+.pv-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+  box-shadow: 0 0 22px 6px rgba(56, 189, 248, 0.55);
+  animation: pv-scan 1.3s cubic-bezier(0.45, 0, 0.25, 1) 0.35s both;
+  pointer-events: none;
+}
+
+/* private fields stay blurred until revealed */
+.pv-blur { filter: blur(7px); transition: filter 0.45s cubic-bezier(0.22, 1, 0.36, 1); user-select: none; }
+.pv-blur[data-show="true"] { filter: blur(0); user-select: text; }
+
+/* ---------- local check list ---------- */
+@keyframes pv-check-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.pv-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: pv-check-draw 0.4s ease-out forwards; animation-delay: calc(var(--d, 0s) + 0.25s); }
+
+/* ---------- error shake ---------- */
+@keyframes pv-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.pv-shake { animation: pv-shake 0.5s ease-in-out; }
+
+/* ---------- primary button: light sweep ---------- */
+.pv-cta { position: relative; overflow: hidden; isolation: isolate; }
+.pv-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: vf-shine 3s ease-in-out 1.2s infinite;
+}
+.pv-cta:disabled::after { display: none; }
+
+/* ---------- proof engine (shown while the proof is made) ---------- */
+@keyframes pv-flow { to { stroke-dashoffset: -24; } }
+.pv-flow { stroke-dasharray: 6 6; animation: pv-flow 0.9s linear infinite; }
+.pv-flow--off { animation: none; opacity: 0.35; }
+@keyframes pv-travel { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(var(--dx, 80px)); opacity: 0; } }
+.pv-packet { animation: pv-travel 1.5s cubic-bezier(0.45, 0, 0.25, 1) infinite; animation-delay: var(--d, 0s); }
+@keyframes pv-orbit { to { transform: rotate(360deg); } }
+.pv-orbit { transform-box: fill-box; transform-origin: center; animation: pv-orbit 3.2s linear infinite; }
+.pv-orbit--rev { animation-duration: 5.4s; animation-direction: reverse; }
+@keyframes pv-node-pulse { 0%, 100% { filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0)); } 50% { filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.85)); } }
+.pv-node-pulse { animation: pv-node-pulse 1.8s ease-in-out infinite; }
+@keyframes pv-msg { 0% { opacity: 0; transform: translate3d(0, 8px, 0); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate3d(0, -8px, 0); } }
+.pv-msg { animation: pv-msg 2.8s ease-in-out both; }
+
+/* ---------- success ---------- */
+@keyframes pv-burst {
+  0%   { transform: translate3d(0, 0, 0) scale(0.4); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translate3d(var(--x), var(--y), 0) scale(1); opacity: 0; }
+}
+.pv-spark { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 9999px; opacity: 0; animation: pv-burst 1.3s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.5s) both; }
+@keyframes pv-glow-ring { 0% { transform: scale(0.6); opacity: 0.55; } 100% { transform: scale(1.9); opacity: 0; } }
+.pv-glow-ring { animation: pv-glow-ring 1.8s ease-out 0.5s both; }
+@keyframes pv-rise { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
+.pv-rise { opacity: 0; animation: pv-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: var(--d, 0s); }
+
+/* ---------- loading skeleton ---------- */
+@keyframes pv-skel { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.pv-skel {
+  border-radius: 1.25rem;
+  background: linear-gradient(100deg, #eef2f9 30%, #f8fbff 50%, #eef2f9 70%);
+  background-size: 250% 100%;
+  animation: pv-skel 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-drop[data-over="true"], .pv-float, .pv-ring, .pv-aurora, .pv-scan, .pv-cta::after, .pv-flow, .pv-packet,
+  .pv-orbit, .pv-node-pulse, .pv-spark, .pv-glow-ring, .pv-skel, .pv-shake { animation: none; }
+  .pv-ring, .pv-scan, .pv-spark, .pv-glow-ring { display: none; }
+  .pv-insert, .pv-msg { animation: none; opacity: 1; transform: none; }
+  .pv-rise { animation: none; opacity: 1; }
+  .pv-check path { animation: none; stroke-dashoffset: 0; }
+  .pv-tilt { transform: none !important; }
+  .pv-blur, .pv-blur[data-show="true"] { transition: none; }
+}
