@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { sha256Hex } from "@/lib/hash";
 import VerifyResult, { type VerifyResponse } from "@/components/VerifyResult";
+import { ScreenLoader } from "@/components/loaders";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -100,9 +101,7 @@ function VerifyLetterContent() {
 
       <div className="mt-8">
         {loading && !result && (
-          <p className="text-sm text-zinc-500" role="status">
-            Checking the blockchain…
-          </p>
+          <ScreenLoader variant="chain" messages={["Checking the blockchain", "Looking up the letter record", "Comparing the fingerprint"]} className="py-6" />
         )}
 
         {error && (
@@ -159,9 +158,7 @@ export default function VerifyLetterPage() {
     <Suspense
       fallback={
         <main className="mx-auto w-full max-w-2xl px-4 py-12">
-          <p className="text-sm text-zinc-500" role="status">
-            Loading…
-          </p>
+          <ScreenLoader variant="chain" fill label="Loading" />
         </main>
       }
     >

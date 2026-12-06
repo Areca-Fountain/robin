@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ScreenLoader } from "@/components/loaders";
 
 const PORTAL_NAME: Record<AccountRole, string> = {
   admin: "Admin Panel",
@@ -35,7 +36,7 @@ interface RoleGateProps {
 
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-linear-to-br from-[#f5f9ff] via-[#eaf2fc] to-[#dce9fa] flex items-center justify-center p-6">
       {children}
     </div>
   );
@@ -71,9 +72,7 @@ export default function RoleGate({
   if (loading) {
     return (
       <Screen>
-        <p className="text-sm text-slate-500" role="status">
-          Checking your account…
-        </p>
+        <ScreenLoader variant="account" messages={["Checking your account", "Confirming your role", "Almost there"]} />
       </Screen>
     );
   }

@@ -5,11 +5,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import RoleGate from "@/components/auth/RoleGate";
-import { Badge } from "@/components/ui/badge";
+import { Network, RefreshCw, Upload } from "lucide-react";
+import AdminFrame from "@/components/admin/AdminFrame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/charts";
+import { AI_FIELD, AI_OUTLINE, CodeBlock, EmptyState, Field, PageHero, StatusPill, StepCard } from "@/components/dashboard/ai-ui";
+import { cn } from "@/lib/utils";
 import { authedPost } from "@/lib/client-auth";
 import { supabase } from "@/lib/supabase";
 import { connectLaceMidnight } from "@/lib/midnight/lace-connector";
@@ -176,112 +179,152 @@ function RegisterIssuers() {
   const done = rows.filter((r) => r.status !== "pending");
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Midnight issuers</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Companies that enrolled a private-letter key. Register each one on the Midnight contract so
-          its letters are accepted.
-        </p>
-      </div>
+    <AdminFrame title="Midnight issuers" onRefresh={() => void load()} loading={loading}>
+      <PageHero
+        icon={Network}
+        title="Midnight issuers"
+        subtitle="Companies that enrolled a private-letter key. Register each one on the Midnight contract so its letters are accepted."
+      />
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">1. Admin secret</CardTitle>
-          <CardDescription>
-            The file from the deploy page (robin-midnight-admin-secret.json). It stays in this tab only.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Input type="file" accept="application/json" onChange={(e) => void onSecretFile(e.target.files?.[0])} />
-          <p className="text-sm text-slate-600">{adminSecret ? "Loaded." : "Not loaded."}</p>
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-5">
+          <StepCard
+            n={1}
+            delay={60}
+            done={Boolean(adminSecret)}
+            title="Admin secret"
+            description="The file from the deploy page (robin-midnight-admin-secret.json). It stays in this tab only."
+          >
+            <label className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-robin-blue/35 bg-robin-blue/5 px-4 py-4 transition-all hover:-translate-y-0.5 hover:bg-robin-blue/10">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-robin-blue shadow-[0_6px_16px_rgba(0,136,235,0.2)]">
+                <Upload className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1 text-sm text-slate-600">
+                <span className="font-semibold text-robin-navy">Choose the secret file</span>
+                <span className="block">JSON file, never uploaded anywhere</span>
+              </span>
+              <StatusPill tone={adminSecret ? "ok" : "off"}>{adminSecret ? "Loaded" : "Not loaded"}</StatusPill>
+              <Input
+                type="file"
+                accept="application/json"
+                className="sr-only"
+                onChange={(e) => void onSecretFile(e.target.files?.[0])}
+              />
+            </label>
+          </StepCard>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-lg">2. Waiting for registration ({pending.length})</CardTitle>
-            <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-              {loading ? "Loading..." : "Refresh"}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {!loading && pending.length === 0 && (
-            <p className="text-sm text-slate-500">No companies are waiting.</p>
-          )}
-          {pending.map((r) => (
-            <div key={r.company_id} className="rounded-lg border border-slate-200 p-3">
-              <p className="font-medium text-slate-900">{r.companyName ?? "Unknown company"}</p>
-              <p className="break-all text-xs text-slate-500">Company ID: {r.company_id}</p>
-              <p className="break-all font-mono text-xs text-slate-500">Issuer ID: {r.issuer_id}</p>
-              <Button
-                className="mt-2"
-                size="sm"
-                disabled={!adminSecret || Boolean(workingId)}
-                onClick={() => void register(r.issuer_id, r.company_id, r.companyName ?? r.company_id)}
-              >
-                {workingId === r.issuer_id ? "Working..." : "Register on Midnight"}
+          <StepCard
+            n={2}
+            delay={140}
+            done={!loading && pending.length === 0 && rows.length > 0}
+            title={`Waiting for registration (${pending.length})`}
+            description="Companies that enrolled and are not on the contract yet."
+          >
+            <div className="mb-4 flex justify-end">
+              <Button variant="outline" className={cn(AI_OUTLINE, "gap-2")} onClick={() => void load()} disabled={loading}>
+                <RefreshCw className={cn("size-4", loading && "animate-spin")} aria-hidden />
+                {loading ? "Loading…" : "Refresh"}
               </Button>
             </div>
-          ))}
-        </CardContent>
-      </Card>
+            {!loading && pending.length === 0 && <EmptyState icon={Network}>No companies are waiting.</EmptyState>}
+            <ul className="space-y-3">
+              {pending.map((r, i) => (
+                <li
+                  key={r.company_id}
+                  className="vf-row rounded-2xl border border-robin-navy/10 bg-white/70 p-4 transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(15,61,138,0.10)]"
+                  style={{ "--i": i } as React.CSSProperties}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-robin-navy">{r.companyName ?? "Unknown company"}</p>
+                      <p className="mt-1 break-all text-xs text-slate-500">Company ID: {r.company_id}</p>
+                      <p className="break-all font-mono text-xs text-slate-500">Issuer ID: {r.issuer_id}</p>
+                    </div>
+                    <StatusPill tone="wait">Pending</StatusPill>
+                  </div>
+                  <Button
+                    className={cn("ai-cta mt-3 px-6", workingId === r.issuer_id && "ai-cta--busy")}
+                    disabled={!adminSecret || Boolean(workingId)}
+                    onClick={() => void register(r.issuer_id, r.company_id, r.companyName ?? r.company_id)}
+                  >
+                    {workingId === r.issuer_id ? "Working…" : "Register on Midnight"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </StepCard>
 
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Already handled ({done.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {done.length === 0 && <p className="text-sm text-slate-500">Nothing yet.</p>}
-          {done.map((r) => (
-            <div key={r.company_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="font-medium text-slate-900">{r.companyName ?? r.company_id}</span>
-              <Badge className={r.status === "registered" ? "bg-emerald-600 text-white" : "bg-red-600 text-white"}>
-                {r.status}
-              </Badge>
+          <Panel delay={220} className="p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-robin-navy">Already handled ({done.length})</h2>
+            <div className="mt-4">
+              {done.length === 0 ? (
+                <EmptyState icon={Network}>Nothing yet.</EmptyState>
+              ) : (
+                <ul className="divide-y divide-robin-navy/10">
+                  {done.map((r, i) => (
+                    <li
+                      key={r.company_id}
+                      className="vf-row flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                      style={{ "--i": i } as React.CSSProperties}
+                    >
+                      <span className="font-medium text-slate-900">{r.companyName ?? r.company_id}</span>
+                      <StatusPill tone={r.status === "registered" ? "ok" : "bad"}>{r.status}</StatusPill>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          ))}
-        </CardContent>
-      </Card>
+          </Panel>
 
-      <details className="rounded-lg border border-slate-200 bg-white p-4">
-        <summary className="cursor-pointer text-sm font-medium text-slate-700">
-          Advanced: register by hand or create a test issuer
-        </summary>
-        <div className="mt-4 space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="mCompany">Company ID (optional, updates the database)</Label>
-            <Input id="mCompany" value={manualCompanyId} onChange={(e) => setManualCompanyId(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="mIssuer">Issuer ID (64 hex)</Label>
-            <Input id="mIssuer" value={manualIssuerId} onChange={(e) => setManualIssuerId(e.target.value)} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => void makeTestIssuer()}>
-              Generate test issuer
-            </Button>
-            {testSecret && (
-              <Button variant="outline" size="sm" onClick={downloadTestSecret}>
-                Download test issuer secret
-              </Button>
-            )}
-            <Button
-              size="sm"
-              disabled={!adminSecret || Boolean(workingId)}
-              onClick={() => void register(manualIssuerId, manualCompanyId, "Manual")}
-            >
-              Register on Midnight
-            </Button>
-          </div>
+          <details className="group rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_8px_30px_rgba(15,61,138,0.08)] backdrop-blur-md">
+            <summary className="cursor-pointer text-sm font-semibold text-robin-navy">
+              Advanced: register by hand or create a test issuer
+            </summary>
+            <div className="mt-4 space-y-4">
+              <Field>
+                <Label htmlFor="mCompany">Company ID (optional, updates the database)</Label>
+                <Input id="mCompany" className={AI_FIELD} value={manualCompanyId} onChange={(e) => setManualCompanyId(e.target.value)} />
+              </Field>
+              <Field>
+                <Label htmlFor="mIssuer">Issuer ID (64 hex)</Label>
+                <Input id="mIssuer" className={AI_FIELD} value={manualIssuerId} onChange={(e) => setManualIssuerId(e.target.value)} />
+              </Field>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="outline" className={AI_OUTLINE} onClick={() => void makeTestIssuer()}>
+                  Generate test issuer
+                </Button>
+                {testSecret && (
+                  <Button variant="outline" className={AI_OUTLINE} onClick={downloadTestSecret}>
+                    Download test issuer secret
+                  </Button>
+                )}
+                <Button
+                  className="ai-cta px-6"
+                  disabled={!adminSecret || Boolean(workingId)}
+                  onClick={() => void register(manualIssuerId, manualCompanyId, "Manual")}
+                >
+                  Register on Midnight
+                </Button>
+              </div>
+            </div>
+          </details>
         </div>
-      </details>
 
-      <pre className="whitespace-pre-wrap rounded border bg-white p-3 text-sm">
-        {log.join("\n") || "Activity appears here."}
-      </pre>
-    </main>
+        <aside className="xl:sticky xl:top-2">
+          <Panel delay={160} className="p-5">
+            <h3 className="text-sm font-semibold text-robin-navy">Activity</h3>
+            <div className="mt-3">
+              {log.length ? (
+                <CodeBlock title="registration log" className="max-h-96 whitespace-pre-wrap break-words">
+                  {log.join("\n")}
+                </CodeBlock>
+              ) : (
+                <EmptyState icon={Network}>Activity appears here.</EmptyState>
+              )}
+            </div>
+          </Panel>
+        </aside>
+      </div>
+    </AdminFrame>
   );
 }

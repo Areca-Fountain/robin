@@ -32,7 +32,46 @@ export async function POST(req: Request) {
     // Keep the field name; swap the stored path for a signed link. Unsignable values become "".
     const swap = (v: unknown) => (typeof v === "string" && v ? (signed.get(v) ?? "") : v);
 
+    // Platform analytics. Only ids and dates are read from letters (no employee data).
+    // A failure here must not block the review queues, so each part falls back to null.
+    const [letterRows, revokedRows, paymentRows] = await Promise.all([
+      supabase
+        .from("letters")
+        .select("company_id, issued_at, revoked_at", { count: "exact" })
+        .order("issued_at", { ascending: false })
+        .limit(1000),
+      supabase.from("letters").select("id", { count: "exact", head: true }).not("revoked_at", "is", null),
+      supabase
+        .from("subscription_payments")
+        .select("amount, currency, updated_at")
+        .eq("status", "PAID")
+        .order("updated_at", { ascending: false })
+        .limit(1000),
+    ]);
+    const platform = {
+      letters:
+        letterRows.error || revokedRows.error
+          ? null
+          : {
+              total: letterRows.count ?? 0,
+              revoked: revokedRows.count ?? 0,
+              recent: (letterRows.data ?? []).map((l) => ({
+                companyId: String(l.company_id),
+                issuedAt: l.issued_at as string,
+                revokedAt: (l.revoked_at as string | null) ?? null,
+              })),
+            },
+      payments: paymentRows.error
+        ? null
+        : (paymentRows.data ?? []).map((p) => ({
+            amount: Number(p.amount) || 0,
+            currency: String(p.currency || "USD"),
+            paidAt: p.updated_at as string,
+          })),
+    };
+
     return Response.json({
+      platform,
       adminEmail: admin.email,
       applications: applications.map((a) => ({
         ...a,

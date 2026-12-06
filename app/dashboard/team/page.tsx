@@ -17,6 +17,7 @@ import {
   Thinking,
 } from "@/components/dashboard/ai-ui";
 import { SettingsSection } from "@/components/dashboard/settings-ui";
+import { SkeletonList } from "@/components/loaders";
 
 interface Member {
   id: string;
@@ -173,10 +174,7 @@ export default function TeamPage() {
         delay={180}
       >
         {loading ? (
-          <div className="space-y-3" role="status" aria-label="Loading team">
-            <div className="ai-skeleton h-16" />
-            <div className="ai-skeleton h-16" />
-          </div>
+          <SkeletonList rows={2} label="Loading team" />
         ) : members.length === 0 ? (
           <EmptyState icon={Users}>No team members added yet. Add an HR teammate above to get started.</EmptyState>
         ) : (

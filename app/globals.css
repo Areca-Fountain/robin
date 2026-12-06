@@ -1911,3 +1911,251 @@ input:focus-visible + .ai-switch { box-shadow: 0 0 0 4px rgba(0, 136, 235, 0.25)
   .cl-seal { transform: rotate(-9deg); }
   .cl-input__icon { transition: none; }
 }
+
+/* --- admin overview: status donut sweeps in --- */
+@keyframes donut-in { from { opacity: 0; transform: rotate(-120deg) scale(0.85); } to { opacity: 1; transform: none; } }
+.anim-donut { transform-origin: 60px 60px; animation: donut-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-donut { animation: none; }
+}
+
+/* ================================================================== */
+/* Admin: Midnight deploy (components/admin/DeployMidnightPanel.tsx)   */
+/* ================================================================== */
+@keyframes mn-indeterminate {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(340%); }
+}
+.mn-indeterminate {
+  width: 30%;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #0f3d8a, #0088eb 60%, #38bdf8);
+  animation: mn-indeterminate 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-indeterminate { animation: none; width: 100%; }
+}
+
+/* ================================================================== */
+/* Registrar portal (components/registrar/*, app/registrar/page.tsx)   */
+/* Reuses .ai-card / .ai-field / .ai-cta / .st-* / .vf-* / .db-* above */
+/* ================================================================== */
+
+/* submission rows: lift on hover, a status-coloured accent bar grows in from the top.
+   Uses `translate` (not `transform`) so the .vf-row entrance keeps working. */
+.rgr-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(15, 61, 138, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  transition:
+    translate 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
+}
+.rgr-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--accent, #0088eb);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rgr-row:hover {
+  translate: 0 -2px;
+  border-color: rgba(0, 136, 235, 0.35);
+  box-shadow: 0 14px 32px rgba(15, 61, 138, 0.12);
+}
+.rgr-row:hover::before { transform: scaleY(1); }
+
+/* company initial tile */
+.rgr-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #0f3d8a, #0088eb);
+  box-shadow: 0 8px 20px rgba(0, 136, 235, 0.3);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rgr-row:hover .rgr-avatar { transform: rotate(-6deg) scale(1.07); }
+
+/* round icon buttons (View / Edit / Delete). Locked ones stay clickable so they can explain why. */
+.rgr-act {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 9999px;
+  color: #0f3d8a;
+  background: rgba(0, 136, 235, 0.08);
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+.rgr-act:hover {
+  color: #fff;
+  background: #0088eb;
+  transform: translateY(-2px) scale(1.07);
+  box-shadow: 0 8px 18px rgba(0, 136, 235, 0.35);
+}
+.rgr-act:active { transform: scale(0.92); }
+.rgr-act:focus-visible { outline: 2px solid #0088eb; outline-offset: 2px; }
+.rgr-act--danger { color: #be123c; background: rgba(244, 63, 94, 0.09); }
+.rgr-act--danger:hover { background: #e11d48; box-shadow: 0 8px 18px rgba(225, 29, 72, 0.35); }
+.rgr-act[data-locked="true"] { opacity: 0.4; }
+.rgr-act[data-locked="true"]:hover {
+  color: #0f3d8a;
+  background: rgba(0, 136, 235, 0.08);
+  box-shadow: none;
+  transform: none;
+}
+.rgr-act--danger[data-locked="true"]:hover { color: #be123c; background: rgba(244, 63, 94, 0.09); }
+.rgr-act:disabled { opacity: 0.5; pointer-events: none; }
+
+/* sidebar: the active item gets the same sweeping shine as the primary buttons */
+.rgr-nav-active { position: relative; overflow: hidden; }
+.rgr-nav-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: vf-shine 3.4s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+
+/* quota ring (SVG circle with pathLength="1"; --off = 1 - filled fraction) */
+@keyframes rgr-ring-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: var(--off, 0); } }
+.rgr-ring {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: rgr-ring-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.35s forwards;
+}
+
+/* toast (feedback after saving, submitting, errors...) */
+@keyframes rgr-toast-in {
+  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.95); }
+  to   { opacity: 1; transform: none; }
+}
+.rgr-toast { animation: rgr-toast-in 0.55s cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+@keyframes rgr-toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.rgr-toast__timer {
+  transform-origin: left center;
+  animation: rgr-toast-timer var(--dur, 7s) linear forwards;
+}
+
+/* document tiles in the preview dialog */
+.rgr-doc {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(15, 61, 138, 0.1);
+  background: rgba(0, 136, 235, 0.04);
+  padding: 0.85rem 1rem;
+  transition:
+    translate 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rgr-doc:hover {
+  translate: 0 -2px;
+  border-color: rgba(0, 136, 235, 0.4);
+  background: rgba(0, 136, 235, 0.09);
+  box-shadow: 0 12px 26px rgba(15, 61, 138, 0.12);
+}
+.rgr-doc:focus-visible { outline: 2px solid #0088eb; outline-offset: 2px; }
+.rgr-doc__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.85rem;
+  color: #fff;
+  background: linear-gradient(135deg, #0f3d8a, #0088eb);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rgr-doc:hover .rgr-doc__icon { transform: rotate(-7deg) scale(1.1); }
+.rgr-doc__go { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.rgr-doc:hover .rgr-doc__go { transform: translate(3px, -3px); }
+
+/* selectable category cards (Individual / Business). The outline draws itself via .vp-card. */
+.rgr-choice {
+  position: relative;
+  text-align: left;
+  border-radius: 1.25rem;
+  border: 1.5px solid rgba(15, 61, 138, 0.14);
+  background: #fff;
+  padding: 1rem 1.1rem;
+  transition:
+    translate 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rgr-choice:hover { translate: 0 -2px; border-color: rgba(0, 136, 235, 0.45); box-shadow: 0 12px 26px rgba(15, 61, 138, 0.1); }
+.rgr-choice[data-on="true"] { background: rgba(0, 136, 235, 0.07); border-color: transparent; box-shadow: 0 12px 28px rgba(0, 136, 235, 0.16); }
+.rgr-choice:focus-visible { outline: 2px solid #0088eb; outline-offset: 2px; }
+.rgr-choice__icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.9rem;
+  color: #0f3d8a;
+  background: rgba(0, 136, 235, 0.1);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, color 0.3s ease;
+}
+.rgr-choice[data-on="true"] .rgr-choice__icon { color: #fff; background: linear-gradient(135deg, #0f3d8a, #0088eb); transform: rotate(-6deg) scale(1.06); }
+
+/* search box icon lights up on focus */
+.rgr-search { position: relative; }
+.rgr-search svg {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1rem;
+  height: 1rem;
+  color: rgba(15, 61, 138, 0.45);
+  pointer-events: none;
+  transition: color 0.25s ease, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rgr-search:focus-within svg { color: #0088eb; scale: 1.15; }
+.rgr-search .ai-field { padding-left: 2.6rem !important; }
+
+/* count chip that pops when its number changes (key it on the number) */
+@keyframes rgr-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.rgr-bump { animation: rgr-bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* thin scrollbar for the filter strip on small screens */
+.rgr-scroll { scrollbar-width: none; }
+.rgr-scroll::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rgr-row, .rgr-row::before, .rgr-avatar, .rgr-act, .rgr-doc, .rgr-doc__icon, .rgr-doc__go,
+  .rgr-choice, .rgr-choice__icon, .rgr-search svg { transition: none; }
+  .rgr-row:hover, .rgr-doc:hover, .rgr-choice:hover { translate: none; }
+  .rgr-row:hover .rgr-avatar, .rgr-doc:hover .rgr-doc__icon, .rgr-act:hover { transform: none; }
+  .rgr-nav-active::after, .rgr-bump { animation: none; }
+  .rgr-ring { animation: none; stroke-dashoffset: var(--off, 0); }
+  .rgr-toast { animation: none; }
+  .rgr-toast__timer { animation: none; transform: scaleX(0); }
+}

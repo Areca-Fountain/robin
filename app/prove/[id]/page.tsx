@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { connectLaceMidnight } from "@/lib/midnight/lace-connector";
 import { MIDNIGHT_CONTRACT_ADDRESS } from "@/lib/midnight/config";
 import { parseCredential, type CredentialPackage } from "@/lib/midnight/credential";
+import { ScreenLoader } from "@/components/loaders";
 
 interface VerifyRequest {
   id: string;
@@ -180,7 +181,7 @@ function ProveInner() {
 
 export default function ProvePage() {
   return (
-    <Suspense fallback={<p className="p-8 text-sm text-slate-500">Loading...</p>}>
+    <Suspense fallback={<ScreenLoader variant="proof" fill label="Preparing your proof" />}>
       <ProveInner />
     </Suspense>
   );

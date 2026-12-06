@@ -12,7 +12,6 @@ import {
   Check,
   Copy,
   EyeOff,
-  Loader2,
   Lock,
   Minus,
   Plus,
@@ -30,6 +29,7 @@ import { StatusBadge } from "./ResultView";
 import ScrambleHash from "./ScrambleHash";
 import NightSky from "./NightSky";
 import { LastChecked, Padlock, PoweredByMidnight, QrCode, Radar, Stepper, useAfter, useNow } from "./PrivateParts";
+import { InlineSpinner } from "@/components/loaders";
 
 type Claim = "employment" | "tenure" | "position";
 
@@ -497,7 +497,7 @@ export default function PrivateVerifyPortal() {
                   disabled={busy}
                   className="inline-flex items-center gap-2 rounded-full bg-[#0f3d8a] px-6 py-3 text-sm font-medium text-white transition-all hover:bg-[#0f3d8a]/90 hover:shadow-[0_8px_24px_rgba(15,61,138,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0088eb] focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-70"
                 >
-                  {busy && <Loader2 className="size-4 animate-spin" />}
+                  {busy && <InlineSpinner className="size-4" />}
                   {busy ? "Creating..." : "Create request"}
                 </button>
               </form>

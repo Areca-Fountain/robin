@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { Check, FileText, FileUp, Fingerprint, Loader2, Lock, RotateCcw, ScanSearch, ShieldCheck, Upload } from "lucide-react";
+import { Check, FileText, FileUp, Fingerprint, Lock, RotateCcw, ScanSearch, ShieldCheck, Upload } from "lucide-react";
 import HeroNight from "@/components/home/hero/HeroNight";
 import JudgeSampleFile from "@/components/JudgeSampleFile";
 import { ProgressRadial } from "@/components/ui/progress";
@@ -10,6 +10,7 @@ import type { VerifyResponse } from "@/components/VerifyResult";
 import PdfCanvas, { type PreviewState } from "./PdfCanvas";
 import ResultView, { STATUS_THEME } from "./ResultView";
 import ScrambleHash from "./ScrambleHash";
+import { InlineSpinner } from "@/components/loaders";
 
 /* ------------------------------------------------------------------ */
 /* Settings                                                            */
@@ -512,7 +513,7 @@ export default function VerifyPortal() {
                             st === "done" ? "bg-[#0088eb] text-white" : st === "active" ? "bg-[#0f3d8a]/10 text-[#0f3d8a]" : "bg-slate-100 text-slate-300"
                           }`}
                         >
-                          {st === "done" ? <Check className="vf-check-pop size-3.5" strokeWidth={3} /> : st === "active" ? <Loader2 className="size-3.5 animate-spin" /> : <span className="size-1.5 rounded-full bg-current" />}
+                          {st === "done" ? <Check className="vf-check-pop size-3.5" strokeWidth={3} /> : st === "active" ? <InlineSpinner className="size-3.5" /> : <span className="size-1.5 rounded-full bg-current" />}
                         </span>
                         {s.label}
                       </li>

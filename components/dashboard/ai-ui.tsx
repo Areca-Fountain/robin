@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, Copy, FileText, Layers, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { StepSpinner, SkeletonFormats } from "@/components/loaders";
 
 /** Same glass card as the dashboard, without hover lift. Pass to <Card className=...>. */
 export const AI_CARD = "ai-card anim-rise";
@@ -273,7 +274,7 @@ export function ChainStepper({ steps, current }: { steps: { key: string; label: 
                   <Check className="size-4" strokeWidth={3} />
                 </span>
               ) : state === "active" ? (
-                <span className="size-full animate-spin rounded-full border-[3px] border-robin-blue/25 border-t-robin-blue" />
+                <StepSpinner />
               ) : (
                 <span className="size-full rounded-full border-2 border-robin-navy/20 bg-white" />
               )}
@@ -326,12 +327,7 @@ export function SuccessBadge() {
 }
 
 export function LoadingCards() {
-  return (
-    <div className="space-y-5" role="status" aria-label="Loading formats">
-      <div className="ai-skeleton h-36" />
-      <div className="ai-skeleton h-80" />
-    </div>
-  );
+  return <SkeletonFormats label="Loading formats" />;
 }
 
 // ---------------------------------------------------------------------------

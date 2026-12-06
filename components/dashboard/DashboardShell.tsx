@@ -31,6 +31,7 @@ import {
 import { useCompany, type Me } from "@/components/dashboard/CompanyProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ScreenLoader } from "@/components/loaders";
 
 interface NavItem {
   href: string;
@@ -397,9 +398,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <Backdrop>
-        <div className="relative m-auto flex flex-col items-center gap-4" role="status">
-          <Image src="/robin-bird.png" alt="" width={345} height={343} className="vp-breathe size-16" priority />
-          <p className="text-sm font-medium text-robin-navy">Loading your company…</p>
+        <div className="relative m-auto">
+          <ScreenLoader
+            variant="company"
+            messages={["Loading your company", "Syncing your wallet", "Gathering your letters"]}
+          />
         </div>
       </Backdrop>
     );

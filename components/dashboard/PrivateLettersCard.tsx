@@ -9,6 +9,7 @@ import { useCompany } from "@/components/dashboard/CompanyProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LetterRowsSkeleton } from "@/components/loaders";
 
 interface IssuerRow {
   company_id: string;
@@ -91,7 +92,7 @@ export function PrivateOverview() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!loaded && <p className="text-sm text-slate-500">Loading...</p>}
+        {!loaded && <LetterRowsSkeleton />}
         {loaded && failed && (
           <p className="text-sm text-slate-500">Private letter data could not be loaded right now.</p>
         )}
