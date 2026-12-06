@@ -18,6 +18,7 @@ import {
   type Status,
 } from "@/lib/admin-analytics";
 import { cn } from "@/lib/utils";
+import { SkeletonAnalytics } from "@/components/loaders";
 
 const STATUS_COLOR: Record<Status, string> = {
   Verified: "#10b981",
@@ -145,14 +146,7 @@ export default function AdminOverview({
 
   if (loading && !platform) {
     return (
-      <div role="status" aria-label="Loading analytics" className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-44 animate-pulse rounded-3xl bg-white/70" />
-          ))}
-        </div>
-        <div className="h-80 animate-pulse rounded-3xl bg-white/70" />
-      </div>
+      <SkeletonAnalytics label="Loading analytics" />
     );
   }
   if (!platform) {

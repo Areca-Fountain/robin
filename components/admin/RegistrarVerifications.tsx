@@ -11,6 +11,7 @@ import { AI_FIELD, EmptyState } from "@/components/dashboard/ai-ui";
 import { Detail, Modal } from "@/components/admin/CompanyModals";
 import { PlanBadge, StatusBadge } from "@/components/admin/CompanySubmissions";
 import { cn } from "@/lib/utils";
+import { SkeletonCards } from "@/components/loaders";
 
 export interface RegistrarRow {
   user_id: string;
@@ -124,11 +125,7 @@ export default function RegistrarVerifications({
 
         <div className="mt-5">
           {loading && registrars.length === 0 ? (
-            <div role="status" aria-label="Loading registrars" className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-20 animate-pulse rounded-2xl bg-robin-navy/5" />
-              ))}
-            </div>
+            <SkeletonCards count={3} label="Loading registrars" />
           ) : shown.length === 0 ? (
             <EmptyState icon={UserCheck}>
               {registrars.length === 0 ? "No registrar profiles found yet." : "No registrars match your current filter."}

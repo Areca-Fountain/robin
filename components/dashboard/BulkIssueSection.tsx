@@ -27,6 +27,7 @@ import {
   todayIso,
   type ExtraCustomField,
 } from "@/lib/letter-format";
+import { InlineSpinner } from "@/components/loaders";
 
 export interface ReadyFormat {
   id: string;
@@ -693,9 +694,14 @@ export function BulkIssueSection({
                 onClick={handleDownloadAllZip}
                 className="rounded-full border-robin-blue/40 text-robin-navy hover:bg-robin-blue/10"
               >
-                {zipDownloading
-                  ? "Creating ZIP..."
-                  : `Download All (${bulkItems.length} PDFs)`}
+                {zipDownloading ? (
+                  <>
+                    <InlineSpinner className="mr-2" />
+                    Creating ZIP...
+                  </>
+                ) : (
+                  `Download All (${bulkItems.length} PDFs)`
+                )}
               </Button>
 
               {!walletAddress ? (

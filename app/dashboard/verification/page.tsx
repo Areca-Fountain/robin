@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Notice, PageHero, StatusPill, Thinking } from "@/components/dashboard/ai-ui";
 import { SettingsSection } from "@/components/dashboard/settings-ui";
 import { cn } from "@/lib/utils";
+import { StepSpinner } from "@/components/loaders";
 
 type StepState = "done" | "active" | "todo" | "bad";
 
@@ -48,7 +49,7 @@ function VerificationTrack({ steps }: { steps: { label: string; state: StepState
                   <X className="size-4" strokeWidth={3} />
                 </span>
               ) : s.state === "active" ? (
-                <span className="size-full animate-spin rounded-full border-[3px] border-robin-blue/25 border-t-robin-blue" />
+                <StepSpinner />
               ) : (
                 <span className="size-full rounded-full border-2 border-robin-navy/20 bg-white" />
               )}

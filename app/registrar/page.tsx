@@ -5,7 +5,6 @@
 // inside the same floating-sidebar shell the company dashboard uses.
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import RegistrarSignIn from "@/components/auth/RegistrarSignIn";
@@ -24,6 +23,7 @@ import type {
   RegistrarProfile,
   SidebarSection,
 } from "@/components/registrar/types";
+import { ScreenLoader } from "@/components/loaders";
 
 export default function RegistrarDashboardPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -182,9 +182,11 @@ export default function RegistrarDashboardPage() {
   if (authLoading) {
     return (
       <RegistrarBackdrop>
-        <div className="relative m-auto flex flex-col items-center gap-4" role="status">
-          <Image src="/robin-bird.png" alt="" width={345} height={343} className="vp-breathe size-16" priority />
-          <p className="text-sm font-medium text-robin-navy">Loading Robin Registrar Portal…</p>
+        <div className="relative m-auto">
+          <ScreenLoader
+            variant="registrar"
+            messages={["Opening Robin Registrar Portal", "Fetching your profile", "Preparing your submissions"]}
+          />
         </div>
       </RegistrarBackdrop>
     );

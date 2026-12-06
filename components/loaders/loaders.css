@@ -1,0 +1,653 @@
+/* ==================================================================== */
+/* Robin loaders: one scene per kind of wait. All pure CSS, GPU-only    */
+/* (transform / opacity), and fully static under reduced motion.        */
+/* ==================================================================== */
+
+:root,
+.rl {
+  --rl-navy: #0f3d8a;
+  --rl-blue: #0088eb;
+  --rl-sky: #38bdf8;
+  --rl-ink: rgba(15, 61, 138, 0.18);
+}
+
+.rl-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  text-align: center;
+}
+.rl-fill {
+  min-height: 60vh;
+  width: 100%;
+  justify-content: center;
+}
+
+.rl-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.rl-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rl-navy);
+  letter-spacing: 0.005em;
+}
+.rl-hint {
+  margin-top: -0.6rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+.rl-msg {
+  display: inline-block;
+  animation: rl-msg-in 0.45s ease both;
+}
+@keyframes rl-msg-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.rl-dots::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: rl-dots 1.4s steps(1, end) infinite;
+}
+@keyframes rl-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75%, 100% { content: "..."; }
+}
+
+.rl-bird {
+  position: relative;
+  z-index: 2;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(15, 61, 138, 0.25));
+}
+
+@keyframes rl-spin { to { transform: rotate(360deg); } }
+@keyframes rl-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes rl-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(2deg); }
+}
+
+.rl-bob { animation: rl-bob 2.2s ease-in-out infinite; }
+
+/* -------------------------------------------------------------------- */
+/* 1. COMPANY: orbit of nodes around the bird                            */
+/* -------------------------------------------------------------------- */
+.rl-orbit { width: 8.5rem; height: 8.5rem; }
+.rl-orbit__glow {
+  position: absolute;
+  inset: 1.2rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(0, 136, 235, 0.35), transparent 70%);
+  animation: rl-glow 2.4s ease-in-out infinite;
+}
+@keyframes rl-glow {
+  0%, 100% { transform: scale(0.85); opacity: 0.6; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+.rl-orbit__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: rl-spin 18s linear infinite;
+}
+.rl-orbit__ring--b {
+  inset: 0.95rem;
+  width: calc(100% - 1.9rem);
+  height: calc(100% - 1.9rem);
+  animation: rl-spin-rev 11s linear infinite;
+}
+.rl-orbit__arc {
+  position: absolute;
+  inset: 0.3rem;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--rl-blue) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: rl-spin 1.7s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+}
+.rl-orbit__spin {
+  position: absolute;
+  inset: 0;
+  animation: rl-spin var(--t, 4s) linear infinite;
+}
+.rl-orbit__spin > i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--s, 0.5rem);
+  height: var(--s, 0.5rem);
+  margin-left: calc(var(--s, 0.5rem) / -2);
+  margin-top: calc(var(--s, 0.5rem) / -2);
+  border-radius: 9999px;
+  background: var(--c, var(--rl-blue));
+  box-shadow: 0 0 0 3px rgba(0, 136, 235, 0.15), 0 0 14px 2px var(--c, var(--rl-blue));
+}
+
+/* -------------------------------------------------------------------- */
+/* 2. REGISTRAR: a letter gets written, then sealed with a stamp         */
+/* -------------------------------------------------------------------- */
+.rl-stamp { width: 9rem; height: 8.5rem; }
+.rl-stamp__paper {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 6.2rem;
+  height: 7.4rem;
+  margin-left: -3.1rem;
+  padding: 1rem 0.8rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(15, 61, 138, 0.12);
+  background: linear-gradient(180deg, #fff, #f3f8ff);
+  box-shadow: 0 14px 30px rgba(15, 61, 138, 0.16), 0 2px 0 rgba(255, 255, 255, 0.9) inset;
+  animation: rl-paper 3.2s ease-in-out infinite;
+}
+@keyframes rl-paper {
+  0%, 46%, 60%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 3px, 0) scale(0.985); }
+}
+.rl-stamp__line {
+  display: block;
+  height: 0.38rem;
+  margin-bottom: 0.5rem;
+  border-radius: 9999px;
+  background: rgba(15, 61, 138, 0.2);
+  transform-origin: left center;
+  animation: rl-line 3.2s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.rl-stamp__line:nth-child(1) { width: 55%; background: var(--rl-navy); opacity: 0.85; }
+.rl-stamp__line:nth-child(2) { width: 100%; }
+.rl-stamp__line:nth-child(3) { width: 86%; }
+.rl-stamp__line:nth-child(4) { width: 64%; }
+@keyframes rl-line {
+  0% { transform: scaleX(0); opacity: 1; }
+  22% { transform: scaleX(1); opacity: 1; }
+  88% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+.rl-stamp__seal {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.7rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 9999px;
+  color: #fff;
+  background: radial-gradient(circle at 30% 28%, #3aa9ff, var(--rl-blue) 55%, var(--rl-navy));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 5px rgba(0, 136, 235, 0.35), 0 10px 20px rgba(15, 61, 138, 0.35);
+  animation: rl-seal 3.2s cubic-bezier(0.3, 0.7, 0.2, 1) infinite;
+}
+.rl-stamp__seal::before {
+  content: "";
+  position: absolute;
+  inset: 0.3rem;
+  border-radius: 9999px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.7);
+}
+@keyframes rl-seal {
+  0%, 34% { transform: translate3d(0, -2.6rem, 0) scale(1.6) rotate(-14deg); opacity: 0; }
+  48% { transform: translate3d(0, 0, 0) scale(1) rotate(-8deg); opacity: 1; }
+  52% { transform: translate3d(0, 0, 0) scale(0.9) rotate(-8deg); opacity: 1; }
+  60% { transform: translate3d(0, 0, 0) scale(1) rotate(-8deg); opacity: 1; }
+  90% { transform: translate3d(0, 0, 0) scale(1) rotate(-8deg); opacity: 1; }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotate(-8deg); opacity: 0; }
+}
+.rl-stamp__ripple {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.7rem;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 9999px;
+  border: 2px solid rgba(0, 136, 235, 0.55);
+  opacity: 0;
+  animation: rl-ripple 3.2s ease-out infinite;
+}
+@keyframes rl-ripple {
+  0%, 47% { opacity: 0; transform: scale(0.8); }
+  50% { opacity: 0.7; transform: scale(0.95); }
+  72%, 100% { opacity: 0; transform: scale(2.3); }
+}
+
+/* -------------------------------------------------------------------- */
+/* 3. ACCOUNT: shield being scanned                                      */
+/* -------------------------------------------------------------------- */
+.rl-shield { width: 7.2rem; height: 8rem; }
+.rl-shield__box {
+  position: relative;
+  width: 100px;
+  height: 112px;
+  transform: scale(1.05);
+}
+.rl-shield__svg { position: absolute; inset: 0; overflow: visible; }
+.rl-shield__fill {
+  fill: rgba(0, 136, 235, 0.07);
+  animation: rl-fill 2.6s ease-in-out infinite;
+}
+@keyframes rl-fill {
+  0%, 100% { fill: rgba(0, 136, 235, 0.04); }
+  50% { fill: rgba(0, 136, 235, 0.14); }
+}
+.rl-shield__stroke {
+  fill: none;
+  stroke: url(#rl-shield-grad);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: rl-draw 2.6s ease-in-out infinite;
+}
+@keyframes rl-draw {
+  0% { stroke-dashoffset: 320; opacity: 1; }
+  55% { stroke-dashoffset: 0; opacity: 1; }
+  90% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0.25; }
+}
+.rl-shield__clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: path("M50 6 L90 20 V54 C90 80 72 99 50 106 C28 99 10 80 10 54 V20 Z");
+}
+.rl-shield__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2.6rem;
+  background: linear-gradient(180deg, transparent, rgba(0, 136, 235, 0.38) 70%, rgba(56, 189, 248, 0.85));
+  border-bottom: 2px solid var(--rl-sky);
+  animation: rl-scan 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes rl-scan {
+  0% { transform: translate3d(0, -2.6rem, 0); }
+  50% { transform: translate3d(0, 6.4rem, 0); }
+  100% { transform: translate3d(0, -2.6rem, 0); }
+}
+.rl-shield__bird {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 2.4rem;
+  margin: -1.45rem 0 0 -1.2rem;
+  animation: rl-bob 2.2s ease-in-out infinite;
+}
+.rl-shield__corner {
+  position: absolute;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 0 solid var(--rl-blue);
+  animation: rl-corner 1.6s ease-in-out infinite;
+}
+.rl-shield__corner--tl { top: -0.4rem; left: -0.7rem; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 6px; }
+.rl-shield__corner--tr { top: -0.4rem; right: -0.7rem; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 6px; }
+.rl-shield__corner--bl { bottom: -0.2rem; left: -0.7rem; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 6px; }
+.rl-shield__corner--br { bottom: -0.2rem; right: -0.7rem; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 6px; }
+@keyframes rl-corner {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+/* -------------------------------------------------------------------- */
+/* 4. CHAIN: a pulse hops block to block, hash scrambles below           */
+/* -------------------------------------------------------------------- */
+.rl-chain { display: flex; align-items: center; }
+.rl-chain__block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.28rem;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0 0.55rem;
+  border-radius: 0.8rem;
+  border: 2px solid rgba(15, 61, 138, 0.2);
+  background: #fff;
+  box-shadow: 0 6px 14px rgba(15, 61, 138, 0.1);
+  animation: rl-block 2.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.rl-chain__block > i {
+  display: block;
+  height: 0.24rem;
+  border-radius: 9999px;
+  background: rgba(15, 61, 138, 0.28);
+}
+.rl-chain__block > i:nth-child(1) { width: 100%; }
+.rl-chain__block > i:nth-child(2) { width: 70%; }
+.rl-chain__block > i:nth-child(3) { width: 85%; }
+@keyframes rl-block {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    border-color: rgba(15, 61, 138, 0.2);
+    background: #fff;
+    box-shadow: 0 6px 14px rgba(15, 61, 138, 0.1);
+  }
+  8%, 20% {
+    transform: translate3d(0, -6px, 0) scale(1.06);
+    border-color: var(--rl-blue);
+    background: #eaf5ff;
+    box-shadow: 0 0 0 4px rgba(0, 136, 235, 0.15), 0 14px 24px rgba(0, 136, 235, 0.35);
+  }
+  32% {
+    transform: translate3d(0, 0, 0);
+    border-color: rgba(15, 61, 138, 0.2);
+    background: #fff;
+    box-shadow: 0 6px 14px rgba(15, 61, 138, 0.1);
+  }
+}
+.rl-chain__link {
+  position: relative;
+  width: 1.5rem;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(15, 61, 138, 0.16);
+}
+.rl-chain__link > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--rl-blue), transparent);
+  transform: translateX(-100%);
+  animation: rl-travel 2.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-travel {
+  0% { transform: translateX(-100%); }
+  14% { transform: translateX(100%); }
+  100% { transform: translateX(100%); }
+}
+.rl-hash {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  min-height: 1em;
+}
+
+/* -------------------------------------------------------------------- */
+/* 5. PROOF: a padlock that clicks open as zero-knowledge pulses fly     */
+/* -------------------------------------------------------------------- */
+.rl-lock { width: 8.5rem; height: 8.5rem; }
+.rl-lock__ring {
+  position: absolute;
+  inset: 1.3rem;
+  border-radius: 9999px;
+  border: 2px solid rgba(0, 136, 235, 0.5);
+  opacity: 0;
+  animation: rl-lock-ring 3s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-lock-ring {
+  0% { opacity: 0.8; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+.rl-lock__star {
+  position: absolute;
+  width: var(--s, 5px);
+  height: var(--s, 5px);
+  border-radius: 9999px;
+  background: var(--rl-sky);
+  box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.7);
+  animation: rl-twinkle 2.2s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+.rl-lock__body {
+  position: relative;
+  z-index: 2;
+  width: 3.6rem;
+  height: 2.8rem;
+  margin-top: 1.5rem;
+  border-radius: 0.7rem;
+  background: linear-gradient(160deg, #1d63c9, var(--rl-navy));
+  box-shadow: 0 14px 26px rgba(15, 61, 138, 0.38);
+  animation: rl-lock-body 3s ease-in-out infinite;
+}
+.rl-lock__body::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0.7rem;
+  width: 0.62rem;
+  height: 0.62rem;
+  margin-left: -0.31rem;
+  border-radius: 9999px;
+  background: #cfe8ff;
+  box-shadow: 0 0.55rem 0 -0.12rem #cfe8ff;
+}
+@keyframes rl-lock-body {
+  0%, 100% { box-shadow: 0 14px 26px rgba(15, 61, 138, 0.38); }
+  45%, 60% { box-shadow: 0 0 0 6px rgba(0, 136, 235, 0.18), 0 14px 34px rgba(0, 136, 235, 0.6); }
+}
+.rl-lock__shackle {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -0.4rem;
+  width: 2.3rem;
+  height: 2.2rem;
+  margin-left: -1.15rem;
+  border: 0.42rem solid #2b6fd4;
+  border-bottom: 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  transform-origin: 100% 100%;
+  animation: rl-shackle 3s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
+}
+@keyframes rl-shackle {
+  0%, 18% { transform: translate3d(0, 0, 0) rotate(0); }
+  34%, 66% { transform: translate3d(0, -0.5rem, 0) rotate(-22deg); }
+  84%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
+}
+.rl-lock__wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+/* -------------------------------------------------------------------- */
+/* 6. PAGE: the bird in flight with air streaks                          */
+/* -------------------------------------------------------------------- */
+.rl-flight { width: 9rem; height: 7rem; }
+.rl-flight__streak {
+  position: absolute;
+  left: 0;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, rgba(0, 136, 235, 0.55));
+  opacity: 0;
+  animation: rl-streak 1.8s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-streak {
+  0% { opacity: 0; transform: translateX(-1.2rem); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(2.2rem); }
+}
+.rl-flight__bird { animation: rl-bob 1.6s ease-in-out infinite; }
+.rl-flight__shadow {
+  position: absolute;
+  bottom: 0.1rem;
+  left: 50%;
+  width: 3.2rem;
+  height: 0.7rem;
+  margin-left: -1.6rem;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse, rgba(15, 61, 138, 0.28), transparent 70%);
+  animation: rl-shadow 1.6s ease-in-out infinite;
+}
+@keyframes rl-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.65); opacity: 0.4; }
+}
+
+/* -------------------------------------------------------------------- */
+/* Inline + step spinners                                                */
+/* -------------------------------------------------------------------- */
+.rl-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  animation: rl-spin 1.4s linear infinite;
+}
+.rl-spinner circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 60;
+  animation: rl-spinner-dash 1.4s ease-in-out infinite;
+}
+.rl-spinner__track { opacity: 0.2; stroke-dasharray: none !important; animation: none !important; }
+@keyframes rl-spinner-dash {
+  0% { stroke-dasharray: 2 60; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 34 60; stroke-dashoffset: -14; }
+  100% { stroke-dasharray: 2 60; stroke-dashoffset: -62; }
+}
+
+.rl-step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+}
+.rl-step::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 40%, var(--rl-blue) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: rl-spin 1s linear infinite;
+}
+.rl-step::after {
+  content: "";
+  width: 28%;
+  height: 28%;
+  border-radius: 9999px;
+  background: var(--rl-blue);
+  animation: rl-step-dot 1s ease-in-out infinite;
+}
+@keyframes rl-step-dot {
+  0%, 100% { transform: scale(0.6); opacity: 0.6; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+/* -------------------------------------------------------------------- */
+/* Skeletons                                                             */
+/* -------------------------------------------------------------------- */
+.rl-skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: rgba(15, 61, 138, 0.07);
+}
+.rl-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75) 45%, rgba(0, 136, 235, 0.1) 55%, transparent);
+  animation: rl-shimmer 1.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-shimmer {
+  0% { transform: translateX(-100%); }
+  70%, 100% { transform: translateX(100%); }
+}
+.rl-skel--round { border-radius: 9999px; }
+
+.rl-skel-card {
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.7);
+  padding: 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 61, 138, 0.06);
+}
+.rl-skel-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  height: 100%;
+}
+.rl-skel-bars > i {
+  flex: 1;
+  height: 100%;
+  border-radius: 0.4rem 0.4rem 0.2rem 0.2rem;
+  background: linear-gradient(180deg, rgba(0, 136, 235, 0.35), rgba(15, 61, 138, 0.12));
+  transform-origin: bottom;
+  animation: rl-bar 1.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-bar {
+  0%, 100% { transform: scaleY(var(--lo, 0.25)); }
+  50% { transform: scaleY(var(--hi, 0.9)); }
+}
+
+.rl-qr {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem;
+}
+.rl-qr > i {
+  border-radius: 0.2rem;
+  background: rgba(15, 61, 138, 0.14);
+  animation: rl-qr 1.4s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rl-qr {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; background: var(--rl-blue); }
+}
+
+.rl-doc-line {
+  height: 0.55rem;
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl *,
+  .rl *::before,
+  .rl *::after,
+  .rl-skel::after,
+  .rl-spinner,
+  .rl-spinner circle,
+  .rl-step::before,
+  .rl-step::after,
+  .rl-skel-bars > i,
+  .rl-qr > i,
+  .rl-dots::after {
+    animation: none !important;
+  }
+  .rl-stamp__line { transform: none; }
+  .rl-stamp__seal { opacity: 1; transform: rotate(-8deg); }
+  .rl-shield__stroke { stroke-dashoffset: 0; }
+  .rl-dots::after { content: "..."; }
+}

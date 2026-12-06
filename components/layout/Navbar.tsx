@@ -8,6 +8,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fetchAccount, type AccountInfo } from "@/lib/client-auth";
 import GooeyNav from "@/components/GooeyNav";
+import { NavSkeleton } from "@/components/loaders";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -245,7 +246,7 @@ export default function Navbar() {
   }
 
   const desktopActions = loading ? (
-    <div className="h-9 w-64 animate-pulse rounded-full bg-robin-navy/10" aria-hidden />
+    <NavSkeleton />
   ) : dashboardHref && dashboardLabel ? (
     <>
       <Link

@@ -6,7 +6,7 @@
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowBigUpDash, ArrowLeft, Check, Loader2, LogIn, Mail, UserRound } from "lucide-react";
+import { ArrowBigUpDash, ArrowLeft, Check, LogIn, Mail, UserRound } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fetchAccount } from "@/lib/client-auth";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { AI_FIELD, AI_OUTLINE, Field, Notice } from "@/components/dashboard/ai-u
 import { PasswordField } from "@/components/dashboard/settings-ui";
 import { cn } from "@/lib/utils";
 import "@/components/auth/login.css";
+import { InlineSpinner } from "@/components/loaders";
 
 const rise = (ms: number) => ({ "--delay": `${ms}ms` }) as React.CSSProperties;
 
@@ -179,7 +180,7 @@ export default function RegistrarSignIn() {
                       </>
                     ) : busy ? (
                       <>
-                        <Loader2 className="size-4 animate-spin" aria-hidden />
+                        <InlineSpinner className="size-4" />
                         Logging in…
                       </>
                     ) : (
@@ -215,7 +216,7 @@ export default function RegistrarSignIn() {
                 disabled={locked}
               >
                 {googleBusy ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  <InlineSpinner className="size-4" />
                 ) : (
                   <Mail className="size-4 text-robin-blue" aria-hidden />
                 )}

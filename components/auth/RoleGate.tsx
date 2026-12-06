@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -15,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ScreenLoader } from "@/components/loaders";
 
 const PORTAL_NAME: Record<AccountRole, string> = {
   admin: "Admin Panel",
@@ -72,10 +72,7 @@ export default function RoleGate({
   if (loading) {
     return (
       <Screen>
-        <div className="flex flex-col items-center gap-4" role="status">
-          <Image src="/robin-bird.png" alt="" width={345} height={343} className="vp-breathe size-16" priority />
-          <p className="text-sm font-medium text-robin-navy">Checking your account…</p>
-        </div>
+        <ScreenLoader variant="account" messages={["Checking your account", "Confirming your role", "Almost there"]} />
       </Screen>
     );
   }

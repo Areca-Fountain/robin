@@ -53,6 +53,7 @@ import {
 import { checkCompanyEmail } from "@/components/registrar/helpers";
 import { FREE_LIMIT, type AppStatus, type CompanyApplication, type RegistrarCtx } from "@/components/registrar/types";
 import { cn } from "@/lib/utils";
+import { InlineSpinner, SkeletonCards } from "@/components/loaders";
 
 type Filter = "all" | AppStatus;
 type Sort = "new" | "old";
@@ -453,11 +454,7 @@ export default function ManageSubmissions({ ctx }: { ctx: RegistrarCtx }) {
 
         <div className="mt-5">
           {appsLoading && total === 0 ? (
-            <div className="space-y-3" role="status" aria-label="Loading submissions">
-              <div className="ai-skeleton h-20" />
-              <div className="ai-skeleton h-20" />
-              <div className="ai-skeleton h-20" />
-            </div>
+            <SkeletonCards count={3} label="Loading submissions" />
           ) : total === 0 ? (
             <div className="space-y-4">
               <EmptyState icon={Inbox}>
@@ -564,7 +561,7 @@ export default function ManageSubmissions({ ctx }: { ctx: RegistrarCtx }) {
                           onClick={() => void requestDelete(app)}
                         >
                           {deletingId === app.id ? (
-                            <RefreshCw className="size-4 animate-spin" aria-hidden />
+                            <InlineSpinner className="size-4" />
                           ) : (
                             <Trash2 className="size-4" aria-hidden />
                           )}

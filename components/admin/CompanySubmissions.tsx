@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/dashboard/charts";
 import { AI_FIELD, EmptyState } from "@/components/dashboard/ai-ui";
 import { cn } from "@/lib/utils";
+import { SkeletonCards } from "@/components/loaders";
 
 export interface SubmissionApp {
   id: string;
@@ -181,11 +182,7 @@ export default function CompanySubmissions({
 
         <div className="mt-5">
           {loading ? (
-            <div role="status" aria-label="Loading company submissions" className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-24 animate-pulse rounded-2xl bg-robin-navy/5" />
-              ))}
-            </div>
+            <SkeletonCards count={3} height="h-24" label="Loading company submissions" />
           ) : apps.length === 0 ? (
             <EmptyState icon={Building2}>No company submissions match your current filter.</EmptyState>
           ) : (

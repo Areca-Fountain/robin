@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppStatus, Feedback } from "@/components/registrar/types";
+import { StepSpinner } from "@/components/loaders";
 
 // ---------------------------------------------------------------------------
 // status
@@ -217,7 +218,7 @@ export function StatusTrack({ steps }: { steps: { label: string; state: TrackSta
                   <X className="size-4" strokeWidth={3} />
                 </span>
               ) : s.state === "active" ? (
-                <span className="size-full animate-spin rounded-full border-[3px] border-robin-blue/25 border-t-robin-blue" />
+                <StepSpinner />
               ) : (
                 <span className="size-full rounded-full border-2 border-robin-navy/20 bg-white" />
               )}

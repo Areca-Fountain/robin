@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { walletKey } from "@/lib/wallet-key";
+import { SkeletonList } from "@/components/loaders";
 
 interface TeamMember {
   id: string;
@@ -495,7 +496,7 @@ export default function AnalyticsPage() {
               )}
 
               {teamLoading ? (
-                <p className="text-sm text-slate-500">Loading team members…</p>
+                <SkeletonList rows={2} label="Loading team members" />
               ) : members.length === 0 ? (
                 <p className="text-sm text-slate-500">
                   No team members added yet. Click <strong>+ Add</strong> to invite a member by email.

@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, Check, Mail } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fetchAccount, ROLE_LABEL, type AccountInfo } from "@/lib/client-auth";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import LoginShowcase from "@/components/auth/LoginShowcase";
 import { AI_OUTLINE, Notice } from "@/components/dashboard/ai-ui";
 import { cn } from "@/lib/utils";
 import "@/components/auth/login.css";
+import { InlineSpinner } from "@/components/loaders";
 
 const STEPS = [
   "Your company adds your Gmail address in Assign Team.",
@@ -156,7 +157,7 @@ export default function TeamLoginPage() {
                 {status === "entering" ? (
                   <Check key="ok" className="vf-check-pop size-4" strokeWidth={3} aria-hidden />
                 ) : busy ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  <InlineSpinner className="size-4" />
                 ) : (
                   <Mail className="size-4" aria-hidden />
                 )}

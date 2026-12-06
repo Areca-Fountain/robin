@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Check } from "lucide-react";
+import { QrSkeleton } from "@/components/loaders";
 
 /* ------------------------------------------------------------------ */
 /* Small hooks                                                         */
@@ -132,7 +133,7 @@ export function QrCode({ text }: { text: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="QR code for the proof link" className="vf-fade size-full" />
       ) : (
-        <div className="size-full animate-pulse rounded-xl bg-slate-100" aria-hidden="true" />
+        <QrSkeleton />
       )}
     </div>
   );
