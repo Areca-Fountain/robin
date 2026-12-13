@@ -13,6 +13,13 @@
 </p>
 
 <p align="center">
+  <a href="https://robinai.tech"><img alt="Live site" src="https://img.shields.io/badge/Live-robinai.tech-0088eb?style=for-the-badge&labelColor=0f3d8a&logo=googlechrome&logoColor=white"></a>
+  <a href="https://youtu.be/cDHeZKU1OaI"><img alt="Demo video" src="https://img.shields.io/badge/Demo-YouTube-ef4444?style=for-the-badge&labelColor=0f3d8a&logo=youtube&logoColor=white"></a>
+  <a href="https://drive.google.com/drive/folders/1NW5AFN-EZ_QypZUBKD_n9pCcHGwWhiKx?usp=sharing"><img alt="Uncut footage" src="https://img.shields.io/badge/Uncut%20footage-Google%20Drive-10b981?style=for-the-badge&labelColor=0f3d8a&logo=googledrive&logoColor=white"></a>
+  <a href="https://uim-system.netlify.app/"><img alt="UIM Portal" src="https://img.shields.io/badge/UIM%20Portal-for%20universities-10b981?style=for-the-badge&labelColor=0f3d8a&logo=netlify&logoColor=white"></a>
+</p>
+
+<p align="center">
   <b>Issue a letter once. Let anyone verify it in seconds. Let employees share only the facts that matter.</b>
 </p>
 
@@ -23,13 +30,77 @@ Robin lets companies issue employment and service letters that anyone can check 
 
 If a letter was edited, faked or revoked, Robin says so.
 
+Universities are covered too. A separate **UIM Portal** plugs into Robin with an API key, so a university can check every internship letter its students submit without chasing companies by phone or email.
+
 Built for **UniHack 2026** by Coin Ceylon.
+
+---
+
+## Watch and try
+
+<p align="center">
+  <a href="https://youtu.be/cDHeZKU1OaI">
+    <img src="docs/readme/demo.svg" alt="Watch the Robin demonstration video on YouTube" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/cDHeZKU1OaI">
+    <img src="https://img.youtube.com/vi/cDHeZKU1OaI/hqdefault.jpg" alt="Robin demo video thumbnail. Click to watch on YouTube." width="480">
+  </a>
+</p>
+
+> [!NOTE]
+> The demonstration video has a 4-minute limit, so **we sped it up** to show every feature of the project. If you want to follow along at normal speed, the **uncut demonstration footage** is in a separate Google Drive folder (link below).
+
+| What | Link |
+|---|---|
+| Live website | <https://robinai.tech> |
+| Backup deployment (use this if `robinai.tech` is down) | <https://robin-weld-nine.vercel.app/> |
+| Demonstration video (4 min, sped up) | <https://youtu.be/cDHeZKU1OaI> |
+| Uncut demonstration footage (normal speed) | [Google Drive folder](https://drive.google.com/drive/folders/1NW5AFN-EZ_QypZUBKD_n9pCcHGwWhiKx?usp=sharing) |
+| UIM Portal for universities (live) | <https://uim-system.netlify.app/> |
+| UIM Portal source code | <https://github.com/UTM-Devs/uim-system> |
+| Robin source code (this repo) | <https://github.com/Areca-Fountain/robin> |
+
+### A two-minute tour for judges
+
+You do not need an account for any of this.
+
+1. Open **`/verify`**, download the **sample service letter** shown on the page, then upload it. Robin re-reads Cardano and answers *valid*, *revoked* or *tampered*.
+2. Open **`/verify-private`**, create a request for one fact (for example, minimum tenure), then use the **sample credential file** on the page to answer it as the employee. The verifier sees only the answer.
+3. Open the **UIM Portal** to see how a university uses the same verification for internship letters (see [For universities](#for-universities-the-uim-portal)).
+
+The sample files are marked for UniHack judges and are planned to be removed after the public release.
+
+---
+
+## Submission checklist
+
+<p align="center">
+  <img src="docs/readme/guidelines.svg" alt="Uses Cardano and Midnight, open source under Apache 2.0, documentation and a short demo video" width="100%">
+</p>
+
+| UniHack requirement | Where to find it |
+|---|---|
+| Uses Cardano, Midnight, or both in a meaningful way | **Both.** Cardano holds standard letters and revocation ([Aiken validator](./contracts/validators/letter_registry.ak)). Midnight holds private letters and zero-knowledge proofs ([Compact contract](./midnight/robin_private.compact)). See [On-chain design](#on-chain-design) |
+| Open source under Apache 2.0 on a public GitHub repository | This repository, with the [LICENSE](./LICENSE) file. The [UIM Portal](https://github.com/UTM-Devs/uim-system) has its own public repository |
+| Basic documentation | This README, the [API guide](./docs/API.md) and the live docs at `/developers` |
+| Short video demo (2 to 4 minutes) | [YouTube, 4 minutes](https://youtu.be/cDHeZKU1OaI), plus [uncut footage](https://drive.google.com/drive/folders/1NW5AFN-EZ_QypZUBKD_n9pCcHGwWhiKx?usp=sharing) |
+| Who the product is for | [Who it's for, and how it's sustained](#who-its-for-and-how-its-sustained) |
+| How it could be sustained | Same section: free verification, paying registrars, and a developer API for institutions |
+| Where blockchain or privacy adds value | Same section, under **Where blockchain adds value** |
+
+---
 
 ## Contents
 
+[Watch and try](#watch-and-try) ·
+[Submission checklist](#submission-checklist) ·
 [The problem](#the-problem) ·
 [The solution](#the-solution) ·
 [Portals](#portals) ·
+[For universities](#for-universities-the-uim-portal) ·
 [Architecture](#architecture) ·
 [How it works](#how-it-works) ·
 [On-chain design](#on-chain-design) ·
@@ -37,6 +108,7 @@ Built for **UniHack 2026** by Coin Ceylon.
 [Developer API](#developer-api) ·
 [Getting started](#getting-started) ·
 [Deploying](#deploying-to-vercel) ·
+[Hosting and backup](#hosting-and-backup) ·
 [Testing](#testing) ·
 [Team](#team)
 
@@ -79,6 +151,46 @@ One account has exactly one role: admin, company or registrar.
 
 ---
 
+## For universities: the UIM Portal
+
+Universities place students in internships, then receive a service letter when the internship ends. Checking each one by hand means writing to the company and waiting. We built a separate website, the **[University Internship Management (UIM) Portal](https://uim-system.netlify.app/)**, to remove that step. It is affiliated with Robin AI and its source is public at [UTM-Devs/uim-system](https://github.com/UTM-Devs/uim-system).
+
+<p align="center">
+  <img src="docs/readme/universities.svg" alt="University registers on Robin, creates an API key, connects it in the UIM Portal, and student intern letters are verified automatically" width="100%">
+</p>
+
+1. **Register the university on Robin** as a company (`/register-company`). Robin's team verifies it, like any other company.
+2. **Create an API key** in **Dashboard > API Keys**.
+3. **Connect the key in the UIM Portal.** The portal then manages the university's interns in one place.
+4. **Students submit their service letter** after the internship. The portal checks it against Robin, which re-reads the blockchain, so staff see whether it is authentic without any manual checking.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e0f2fe","primaryBorderColor":"#0088eb","primaryTextColor":"#0f3d8a","lineColor":"#0088eb","actorBkg":"#e0f2fe","actorBorder":"#0f3d8a","signalColor":"#0f3d8a"}}}%%
+sequenceDiagram
+    autonumber
+    actor U as University staff
+    participant R as Robin
+    participant P as UIM Portal
+    actor S as Student
+    participant C as Cardano
+    U->>R: Register as a company, create an API key
+    U->>P: Connect the API key
+    S->>P: Submit internship service letter
+    P->>R: Verify the letter (Robin API)
+    R->>C: Check hash, issuer and revocation
+    C-->>R: On-chain result
+    R-->>P: valid, revoked or tampered, plus company status
+    P-->>U: Authenticity shown next to the submission
+```
+
+<p align="center">
+  <img src="docs/readme/ecosystem.svg" alt="Robin, the Robin API and the UIM Portal" width="100%">
+</p>
+
+The Robin website also carries a **For Universities** banner, between the Platform and About us sections, that links straight to the portal.
+
+---
+
 ## Architecture
 
 ```mermaid
@@ -107,10 +219,11 @@ flowchart LR
 |------|---------------|
 | **Companies** (HR teams) | Issue and revoke official letters, in bulk from Excel, with their own formats, team access and optional private letters |
 | **Employees** | A letter employers abroad can trust instantly, and a way to prove facts without exposing personal data |
-| **Verifiers** (recruiters, agencies, embassies, universities) | Free, instant verification with no account needed |
+| **Verifiers** (recruiters, agencies, embassies) | Free, instant verification with no account needed |
+| **Universities** | The [UIM Portal](#for-universities-the-uim-portal): manage interns and check every submitted service letter through Robin, using an API key |
 | **Registrars** (HR consultancies, accountants, agents) | Register and manage many companies on their behalf |
 
-**Sustainability.** Verification is free, so the network spreads. Registrars are the paying side: the Free plan allows up to 5 company submissions, and the Premium plan (planned at $10 per month) allows unlimited submissions. Companies on the Free plan can issue up to 5 letters in total (standard and private together); Premium is unlimited. Robin's team verifies every company before it gets the "Verified" badge.
+**Sustainability.** Verification is free, so the network spreads. Registrars are the paying side: the Free plan allows up to 5 company submissions, and the Premium plan (planned at $10 per month) allows unlimited submissions. Companies on the Free plan can issue up to 5 letters in total (standard and private together); Premium is unlimited. Institutions such as universities connect through the Developer API, which is the natural place for paid API plans later (see the [Roadmap](#roadmap)). Robin's team verifies every company before it gets the "Verified" badge.
 
 **Where blockchain adds value**
 
@@ -259,6 +372,7 @@ A `valid` result also shows whether Robin has **verified the issuing company**.
 - Verify a standard letter by uploading a PDF or scanning its QR code
 - **Private Verify** (`/verify-private`): request one fact from an employee and read the proof from Midnight, with no account needed
 - Clear results with the issuing company's verification status
+- A **For Universities** banner on the home page that leads to the UIM Portal
 
 ### Companies (dashboard)
 - **Analytics**: employee history, standard letter overview, and a **Private letters (Midnight)** card with issued, active and revoked counts
@@ -467,6 +581,18 @@ Use the image tag recommended in the Midnight docs for your SDK version.
 
 ---
 
+## Hosting and backup
+
+| Role | Address | Notes |
+|---|---|---|
+| Main website | <https://robinai.tech> | The address to share and to use for the demo |
+| Backup deployment | <https://robin-weld-nine.vercel.app/> | A second deployment of the same Robin app, kept in case `robinai.tech` fails, for example if the hosting credits run out |
+| UIM Portal | <https://uim-system.netlify.app/> | Separate site and repository for universities |
+
+If the main site is unreachable, switch to the backup address. Nothing else changes for a verifier: the same `/verify` and `/verify-private` pages work there.
+
+---
+
 ## Testing
 
 - `cd contracts && aiken check` runs the Cardano validator tests.
@@ -517,6 +643,7 @@ components/
   dashboard/                Bulk issue, wallet setup, company provider,
                             PrivateLettersCard (analytics, issue, settings, revoke)
   layout/                   Navbar and footer
+  home/university/          "For Universities" banner on the home page (links to the UIM Portal)
   providers/                MeshJS wallet provider
   ui/                       shadcn/ui components
   VerifyResult.tsx          Result card
@@ -572,7 +699,8 @@ docs/
 - Merkle-tree credentials on Midnight, to remove the proof-to-issuance link
 - Wallet-side proving, so no proof server needs to see private data
 - Real payment handling for the Registrar Premium plan
-- API plans designed for agencies and embassies
+- API plans designed for universities, agencies and embassies
+- Deeper UIM Portal features for universities, built on the same Robin API
 - Mainnet deployment after audit
 
 ---
@@ -587,11 +715,18 @@ Built for **UniHack 2026**.
 | Indunil Kavishka | [`indunil-kavishka`](https://github.com/indunil-kavishka) |
 | Thaksala Madhuwantha | [`ThaksalaMadhuwantha`](https://github.com/ThaksalaMadhuwantha) |
 
+### Repositories
+
+| Project | Repository |
+|---|---|
+| Robin (this repo) | <https://github.com/Areca-Fountain/robin> |
+| UIM Portal | <https://github.com/UTM-Devs/uim-system> |
+
 ---
 
 ## License
 
-Apache License 2.0. See [LICENSE](./LICENSE).
+Apache License 2.0. See [LICENSE](./LICENSE). Built for UniHack 2026, organised by Coin Ceylon.
 
 <p align="center">
   <img src="docs/readme/footer.svg" alt="Robin. Leave with impact." width="100%">

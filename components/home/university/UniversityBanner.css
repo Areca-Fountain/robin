@@ -1,0 +1,183 @@
+/* "For Universities" banner (components/home/university/UniversityBanner.tsx)
+   Everything is prefixed uim- . Entrance animations reuse .hiw-* from app/globals.css. */
+
+/* ---------- animated background ---------- */
+.uim-bg {
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(37, 99, 235, 0.28), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, rgba(14, 116, 200, 0.22), transparent 60%),
+    linear-gradient(160deg, #040a18 0%, #071535 55%, #0a1f4d 100%);
+}
+
+/* drifting colour blobs */
+.uim-aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.uim-aurora-a {
+  width: 38rem; height: 38rem; left: -10rem; top: -14rem;
+  background: radial-gradient(circle, #2563eb, transparent 65%);
+  animation: uim-drift-a 18s ease-in-out infinite;
+}
+.uim-aurora-b {
+  width: 30rem; height: 30rem; right: -8rem; bottom: -12rem;
+  background: radial-gradient(circle, #0ea5e9, transparent 65%);
+  animation: uim-drift-b 22s ease-in-out infinite;
+}
+.uim-aurora-c {
+  width: 22rem; height: 22rem; left: 40%; top: 30%;
+  background: radial-gradient(circle, #6366f1, transparent 65%);
+  opacity: 0.32;
+  animation: uim-drift-c 26s ease-in-out infinite;
+}
+@keyframes uim-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(9rem, 5rem, 0) scale(1.15); }
+}
+@keyframes uim-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-8rem, -4rem, 0) scale(0.92); }
+}
+@keyframes uim-drift-c {
+  0%, 100% { transform: translate3d(-3rem, 0, 0) scale(0.9); }
+  50% { transform: translate3d(4rem, -5rem, 0) scale(1.2); }
+}
+
+/* slowly moving grid, faded at the edges */
+.uim-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(125, 190, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 190, 255, 0.09) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(75% 75% at 50% 50%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(75% 75% at 50% 50%, #000 20%, transparent 100%);
+  animation: uim-grid-move 14s linear infinite;
+}
+@keyframes uim-grid-move {
+  to { background-position: 44px 44px, 44px 44px; }
+}
+
+/* soft light beam sweeping across */
+.uim-beam {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -30%;
+  width: 28%;
+  background: linear-gradient(100deg, transparent, rgba(186, 230, 253, 0.12), transparent);
+  transform: skewX(-18deg);
+  animation: uim-beam 9s ease-in-out infinite;
+}
+@keyframes uim-beam {
+  0% { left: -35%; opacity: 0; }
+  15% { opacity: 1; }
+  60%, 100% { left: 125%; opacity: 0; }
+}
+
+/* floating dots */
+.uim-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: #bae6fd;
+  box-shadow: 0 0 10px 2px rgba(125, 211, 252, 0.6);
+  opacity: 0;
+  animation: uim-float var(--dur, 12s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes uim-float {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  20%, 80% { opacity: 0.85; }
+  50% { transform: translate3d(14px, -38px, 0); }
+  100% { opacity: 0; transform: translate3d(-10px, -80px, 0); }
+}
+
+/* ---------- letter preview card ---------- */
+.uim-card {
+  overflow: visible;
+  animation: uim-card-bob 7s ease-in-out infinite;
+}
+@keyframes uim-card-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.6deg); }
+  50% { transform: translate3d(0, -10px, 0) rotate(0.6deg); }
+}
+
+/* scan line that sweeps down the letter */
+.uim-scan {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
+  box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.55);
+  animation: uim-scan 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes uim-scan {
+  0% { top: 4%; opacity: 0; }
+  12% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { top: 96%; opacity: 0; }
+}
+
+/* shimmering text placeholders */
+.uim-bar {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 25%, rgba(186, 230, 253, 0.32) 50%, rgba(255, 255, 255, 0.1) 75%);
+  background-size: 220% 100%;
+  animation: uim-shimmer 2.8s linear var(--d, 0s) infinite;
+}
+@keyframes uim-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* floating chips around the card */
+.uim-chip-a { animation: uim-chip 5.5s ease-in-out infinite; }
+.uim-chip-b { animation: uim-chip 6.5s ease-in-out -2.5s infinite; }
+@keyframes uim-chip {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+
+/* ---------- steps + link ---------- */
+.uim-step {
+  transition: transform 0.45s var(--hiw-ease), border-color 0.3s, background-color 0.3s;
+}
+.uim-step:hover {
+  transform: translate3d(0, -4px, 0);
+  border-color: rgba(125, 211, 252, 0.4);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.uim-step-icon {
+  transition: background-color 0.35s, color 0.35s, transform 0.45s var(--hiw-spring);
+}
+.uim-step:hover .uim-step-icon {
+  background-color: #2563eb;
+  color: #fff;
+  transform: rotate(-8deg) scale(1.1);
+}
+.uim-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 2px;
+  transition: background-size 0.4s var(--hiw-ease), color 0.3s;
+}
+.uim-link:hover { background-size: 100% 1px; }
+
+/* ---------- accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .uim-aurora, .uim-grid, .uim-beam, .uim-dot, .uim-card, .uim-scan,
+  .uim-bar, .uim-chip-a, .uim-chip-b {
+    animation: none !important;
+  }
+  .uim-beam, .uim-scan { opacity: 0; }
+  .uim-dot { opacity: 0.5; }
+  .uim-step:hover { transform: none; }
+}
