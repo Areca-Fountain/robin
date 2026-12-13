@@ -14,8 +14,10 @@ import {
   PageHero,
   StatusPill,
   StepCard,
+  SuccessBadge,
   Thinking,
 } from "@/components/dashboard/ai-ui";
+import { triggerDownload } from "@/lib/confirm-issue";
 import { connectLaceMidnight } from "@/lib/midnight/lace-connector";
 import { MIDNIGHT_CONTRACT_ADDRESS, MIDNIGHT_NETWORK_ID } from "@/lib/midnight/config";
 import {
@@ -54,6 +56,15 @@ interface PrivateLetter {
   note: string | null;
 }
 
+interface IssuedPrivate {
+  employeeName: string;
+  fileName: string;
+  fileUrl: string;
+  commitment: string;
+  midnightTx: string;
+  saveWarning: string;
+}
+
 function errText(e: unknown): string {
   if (!(e instanceof Error)) return String(e);
   const cause = (e as Error & { cause?: unknown }).cause;
@@ -79,6 +90,8 @@ export default function PrivateLettersPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [note, setNote] = useState("");
+
+  const [issuedInfo, setIssuedInfo] = useState<IssuedPrivate | null>(null);
 
   const companyId = me?.company.id ?? "";
   const isOwner = me?.role !== "team";
@@ -240,10 +253,11 @@ export default function PrivateLettersPage() {
           endDate: built.endDate,
         },
       };
-      downloadText(
-        `robin-credential-${employeeName.trim().replace(/\W+/g, "-")}-${letterId.slice(0, 8)}.json`,
-        serializeCredential(pkg)
+      const credentialName = `robin-credential-${employeeName.trim().replace(/\W+/g, "-")}-${letterId.slice(0, 8)}.json`;
+      const credentialUrl = URL.createObjectURL(
+        new Blob([serializeCredential(pkg)], { type: "application/json" })
       );
+      triggerDownload(credentialUrl, credentialName);
 
       // 4. Save the public record (no personal data) for the company's list.
       const save = await authFetch("/api/midnight/letters", {
@@ -254,14 +268,18 @@ export default function PrivateLettersPage() {
         note,
       });
       const saved = await save.json().catch(() => ({}));
-      if (!save.ok) {
-        setError(
-          `The letter IS on Midnight and the credential file was downloaded, but Robin could not save it to your list: ${saved.error ?? save.status}`
-        );
-      } else {
-        setNotice(
-          "Letter issued on Midnight. The credential file was downloaded: send it to the employee. Robin does not keep a copy."
-        );
+      // Show the success screen either way: the letter is on Midnight and the file is downloaded.
+      setIssuedInfo({
+        employeeName: employeeName.trim(),
+        fileName: credentialName,
+        fileUrl: credentialUrl,
+        commitment,
+        midnightTx: result.txId,
+        saveWarning: save.ok
+          ? ""
+          : `Robin could not save it to your list: ${saved.error ?? save.status}`,
+      });
+      if (save.ok) {
         setEmployeeName("");
         setNic("");
         setPosition("");
@@ -301,6 +319,76 @@ export default function PrivateLettersPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleIssueAnother() {
+    if (issuedInfo) URL.revokeObjectURL(issuedInfo.fileUrl);
+    setIssuedInfo(null);
+    setError("");
+    setNotice("");
+  }
+
+  if (issuedInfo) {
+    const rows = [
+      { label: "Midnight transaction", value: issuedInfo.midnightTx },
+      { label: "Letter fingerprint (commitment)", value: issuedInfo.commitment },
+    ].filter((r) => r.value);
+    return (
+      <div className="anim-rise mx-auto max-w-2xl">
+        <section className="ai-card vf-card-glow relative p-6 text-center sm:p-8">
+          <SuccessBadge />
+          <span
+            className="vf-fade mt-5 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800"
+            style={{ animationDelay: "0.5s" }}
+          >
+            Recorded on Midnight
+          </span>
+          <h1
+            className="vf-fade mt-3 text-3xl font-bold tracking-tight text-robin-navy"
+            style={{ animationDelay: "0.6s" }}
+          >
+            Private letter issued
+          </h1>
+          <p className="vf-fade mt-1 text-sm text-slate-600" style={{ animationDelay: "0.7s" }}>
+            The credential file for {issuedInfo.employeeName} was downloaded automatically. Send it
+            to the employee. If it did not start, use the button below.
+          </p>
+
+          <div className="mt-6 space-y-4 text-left text-sm">
+            <button
+              type="button"
+              onClick={() => triggerDownload(issuedInfo.fileUrl, issuedInfo.fileName)}
+              className="ai-cta vf-fade inline-flex w-full items-center justify-center px-4 text-sm"
+              style={{ animationDelay: "0.8s" }}
+            >
+              Download the credential file again
+            </button>
+            <Notice tone="warn">
+              Robin does not keep a copy of this file. If it is lost, the employee cannot prove this
+              letter.
+            </Notice>
+            {issuedInfo.saveWarning && (
+              <Notice tone="error">
+                The letter IS on Midnight and the file was downloaded. {issuedInfo.saveWarning}
+              </Notice>
+            )}
+            <div className="space-y-3 rounded-2xl border border-robin-blue/15 bg-robin-blue/5 p-4">
+              {rows.map((r, idx) => (
+                <div key={r.label} className="vf-row" style={{ "--i": idx + 6 } as React.CSSProperties}>
+                  <span className="mb-1 block text-xs font-medium text-slate-500">{r.label}</span>
+                  <code className="block break-all rounded-xl border border-robin-navy/10 bg-white p-2.5 text-xs text-slate-700">
+                    {r.value}
+                  </code>
+                </div>
+              ))}
+            </div>
+            <Button variant="outline" className={`${AI_OUTLINE} w-full`} onClick={handleIssueAnother}>
+              Issue another private letter
+            </Button>
+          </div>
+        </section>
+      </div>
+    );
   }
 
   const statusBadge = !dbIssuer ? (

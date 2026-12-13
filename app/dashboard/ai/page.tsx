@@ -346,8 +346,8 @@ export default function GenerateWithRobinAiPage() {
       { label: "Letter fingerprint (SHA-256)", value: issued.letterHash, href: "" },
     ];
     return (
-      <div className="mx-auto max-w-2xl">
-        <section className="ai-card vf-card-glow anim-rise relative p-6 text-center sm:p-8">
+      <div className="anim-rise mx-auto max-w-2xl">
+        <section className="ai-card vf-card-glow relative p-6 text-center sm:p-8">
           <SuccessBadge />
           <span className="vf-fade mt-5 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800" style={{ animationDelay: "0.5s" }}>
             Recorded on Cardano

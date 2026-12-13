@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { AI_CARD, AI_FIELD } from "@/components/dashboard/ai-ui";
+import { AI_CARD, AI_FIELD, Notice, SuccessBadge } from "@/components/dashboard/ai-ui";
+import { triggerDownload } from "@/lib/confirm-issue";
 import { Separator } from "@/components/ui/separator";
 import {
   Card,
@@ -57,6 +58,24 @@ interface GeneratedBulkItem {
   onChainStatus: "draft" | "issuing" | "issued" | "error";
   txHash?: string;
   errorText?: string;
+}
+
+interface BulkDoneLetter {
+  letterId: string;
+  employeeName: string;
+  position: string;
+  fileName: string;
+  blobUrl: string;
+  verifyUrl: string;
+}
+
+interface BulkDone {
+  letters: BulkDoneLetter[];
+  recorded: number;
+  txHash: string;
+  zipUrl: string;
+  zipName: string;
+  failedNames: string[];
 }
 
 interface BulkIssueSectionProps {
@@ -155,6 +174,7 @@ export function BulkIssueSection({
   // Batch Cardano Recording State
   const [issuingAllOnChain, setIssuingAllOnChain] = useState(false);
   const [zipDownloading, setZipDownloading] = useState(false);
+  const [bulkDone, setBulkDone] = useState<BulkDone | null>(null);
 
   const handleAddExtraField = () => {
     const trimmed = newFieldLabel.trim();
@@ -458,7 +478,7 @@ export function BulkIssueSection({
         pendingItems.map((item) => item.letterHash)
       );
 
-      await Promise.all(
+      const outcomes = await Promise.all(
         pendingItems.map(async (item) => {
           try {
             await waitForServerConfirmation(item, txHash, activeFormat.id);
@@ -469,6 +489,7 @@ export function BulkIssueSection({
                   : x
               )
             );
+            return { item, ok: true };
           } catch (err) {
             const msg = err instanceof Error ? err.message : "Confirmation failed";
             setBulkItems((prev) =>
@@ -478,13 +499,41 @@ export function BulkIssueSection({
                   : x
               )
             );
+            return { item, ok: false };
           }
         })
       );
 
-      setBulkMessage(
-        `All ${pendingItems.length} service letters recorded on Cardano in one transaction!`
-      );
+      const okItems = outcomes.filter((o) => o.ok).map((o) => o.item);
+      const failedNames = outcomes.filter((o) => !o.ok).map((o) => o.item.employeeName);
+
+      if (okItems.length > 0) {
+        // Download every recorded PDF at once (one ZIP) and show the success screen.
+        const zip = new JSZip();
+        for (const item of okItems) zip.file(item.fileName, item.blob);
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const zipUrl = URL.createObjectURL(zipBlob);
+        const zipName = `service-letters-bulk-${todayIso()}.zip`;
+        triggerDownload(zipUrl, zipName);
+        setBulkDone({
+          letters: okItems.map((i) => ({
+            letterId: i.letterId,
+            employeeName: i.employeeName,
+            position: i.position,
+            fileName: i.fileName,
+            blobUrl: i.blobUrl,
+            verifyUrl: i.verifyUrl,
+          })),
+          recorded: okItems.length,
+          txHash,
+          zipUrl,
+          zipName,
+          failedNames,
+        });
+      } else {
+        setBulkError("None of the letters could be confirmed. Please try again in a minute.");
+      }
+
       await onRefreshDashboard();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Transaction failed";
@@ -497,7 +546,7 @@ export function BulkIssueSection({
       setBulkError(cleanMsg);
       setBulkItems((prev) =>
         prev.map((x) =>
-          pendingIds.has(x.letterId)
+          pendingIds.has(x.letterId) && x.onChainStatus === "issuing"
             ? { ...x, onChainStatus: "draft", errorText: undefined }
             : x
         )
@@ -506,6 +555,125 @@ export function BulkIssueSection({
       setIssuingAllOnChain(false);
     }
   };
+
+  const handleFinishBulk = () => {
+    if (bulkDone) URL.revokeObjectURL(bulkDone.zipUrl);
+    bulkItems.forEach((item) => URL.revokeObjectURL(item.blobUrl));
+    setBulkDone(null);
+    setBulkItems([]);
+    setBulkMessage("");
+    setBulkError("");
+    setExcelFileName("");
+  };
+
+  const handleBackToList = () => {
+    if (bulkDone) URL.revokeObjectURL(bulkDone.zipUrl);
+    setBulkDone(null);
+  };
+
+  if (bulkDone) {
+    return (
+      <div className="anim-rise mx-auto max-w-3xl">
+        <section className="ai-card vf-card-glow relative p-6 text-center sm:p-8">
+          <SuccessBadge />
+          <span
+            className="vf-fade mt-5 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800"
+            style={{ animationDelay: "0.5s" }}
+          >
+            Recorded on Cardano
+          </span>
+          <h1
+            className="vf-fade mt-3 text-3xl font-bold tracking-tight text-robin-navy"
+            style={{ animationDelay: "0.6s" }}
+          >
+            {bulkDone.recorded} {bulkDone.recorded === 1 ? "letter" : "letters"} issued
+          </h1>
+          <p className="vf-fade mt-1 text-sm text-slate-600" style={{ animationDelay: "0.7s" }}>
+            All of them were recorded in one Cardano transaction. The ZIP with the PDFs was
+            downloaded automatically. If it did not start, use the button below.
+          </p>
+
+          <div className="mt-6 space-y-4 text-left text-sm">
+            <button
+              type="button"
+              onClick={() => triggerDownload(bulkDone.zipUrl, bulkDone.zipName)}
+              className="ai-cta vf-fade inline-flex w-full items-center justify-center px-4 text-sm"
+              style={{ animationDelay: "0.8s" }}
+            >
+              Download all {bulkDone.recorded} PDFs again (ZIP)
+            </button>
+
+            <Notice tone="warn">
+              Keep these exact PDF files. If a PDF is changed or created again, its fingerprint
+              will not match the blockchain record.
+            </Notice>
+
+            {bulkDone.failedNames.length > 0 && (
+              <Notice tone="error">
+                These letters could not be confirmed and are not in the ZIP:{" "}
+                {bulkDone.failedNames.join(", ")}. Go back to the list to try them again.
+              </Notice>
+            )}
+
+            <div className="max-h-72 overflow-y-auto rounded-2xl border border-robin-blue/15 bg-robin-blue/5 p-2">
+              {bulkDone.letters.map((l, idx) => (
+                <div
+                  key={l.letterId}
+                  className="vf-row flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-white/70"
+                  style={{ "--i": Math.min(idx, 10) + 6 } as React.CSSProperties}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-900">{l.employeeName}</p>
+                    <p className="truncate text-xs text-slate-500">{l.position}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 text-xs font-medium">
+                    <button
+                      type="button"
+                      onClick={() => triggerDownload(l.blobUrl, l.fileName)}
+                      className="text-robin-blue hover:underline"
+                    >
+                      PDF
+                    </button>
+                    <a
+                      href={l.verifyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-robin-blue hover:underline"
+                    >
+                      Verify page
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <span className="mb-1 block text-xs font-medium text-slate-500">Cardano transaction</span>
+              <a
+                href={`https://preprod.cardanoscan.io/transaction/${bulkDone.txHash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block break-all rounded-xl border border-robin-navy/10 bg-white p-2.5 text-xs text-robin-blue transition-colors hover:border-robin-blue/40 hover:underline"
+              >
+                {bulkDone.txHash}
+              </a>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="outline" className="h-11 w-full rounded-full border-robin-navy/20 text-robin-navy hover:bg-robin-blue/10" onClick={handleFinishBulk}>
+                Start another batch
+              </Button>
+              {bulkDone.failedNames.length > 0 && (
+                <Button type="button" variant="outline" className="h-11 w-full rounded-full border-robin-navy/20 text-robin-navy hover:bg-robin-blue/10" onClick={handleBackToList}>
+                  Back to the list
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

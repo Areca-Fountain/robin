@@ -30,6 +30,7 @@ import { formatDateOnly, renderTemplate, todayIso } from "@/lib/letter-format";
 import { walletKey } from "@/lib/wallet-key";
 import { fetchLetterheadBytes } from "@/lib/documents-client";
 import { PrivateLettersPromo } from "@/components/dashboard/PrivateLettersCard";
+import { triggerDownload } from "@/lib/confirm-issue";
 
 const POLL_INTERVAL_MS = 5000;
 const POLL_MAX_TRIES = 36;
@@ -239,6 +240,8 @@ export default function IssueLetterPage() {
           });
           setPendingRecord(null);
           setStep("done");
+          // Save the PDF straight away so the company never has to hunt for it.
+          triggerDownload(record.blobUrl, record.fileName);
           void refresh();
           return;
         }
@@ -401,8 +404,8 @@ export default function IssueLetterPage() {
       { label: "Letter fingerprint (SHA-256)", value: issued.letterHash, href: "" },
     ];
     return (
-      <div className="mx-auto max-w-2xl">
-        <section className="ai-card vf-card-glow anim-rise relative p-6 text-center sm:p-8">
+      <div className="anim-rise mx-auto max-w-2xl">
+        <section className="ai-card vf-card-glow relative p-6 text-center sm:p-8">
           <SuccessBadge />
           <span className="vf-fade mt-5 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-4 py-1 text-sm font-semibold text-emerald-800" style={{ animationDelay: "0.5s" }}>
             Recorded on Cardano
@@ -411,7 +414,7 @@ export default function IssueLetterPage() {
             Letter issued
           </h1>
           <p className="vf-fade mt-1 text-sm text-slate-600" style={{ animationDelay: "0.7s" }}>
-            The fingerprint of this letter is now on the blockchain. Download the PDF and give it to {issued.employeeName}.
+            The fingerprint of this letter is now on the blockchain. The PDF for {issued.employeeName} was downloaded automatically. If it did not start, use the button below.
           </p>
 
           <div className="mt-6 space-y-4 text-left text-sm">
@@ -421,7 +424,7 @@ export default function IssueLetterPage() {
               className="ai-cta vf-fade inline-flex w-full items-center justify-center px-4 text-sm"
               style={{ animationDelay: "0.8s" }}
             >
-              Download the PDF
+              Download the PDF again
             </a>
             <Notice tone="warn">
               Download it now and keep this exact file. If it is changed or created again, its fingerprint will not match the blockchain record.
