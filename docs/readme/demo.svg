@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-label="Demonstration video on YouTube, plus uncut footage at normal speed on Google Drive">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f3d8a"/><stop offset=".6" stop-color="#0a2a63"/><stop offset="1" stop-color="#061a40"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+<linearGradient id="btn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4fd1"/><stop offset="1" stop-color="#0f2f86"/></linearGradient>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".06"/></pattern>
+</defs>
+<style>text{font-family:Switzer,'Segoe UI',Helvetica,Arial,sans-serif}.fb{transform-box:fill-box;transform-origin:center}
+.f{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-6px)}}
+.sw{animation:sw 6s ease-in-out infinite}@keyframes sw{0%{transform:translateX(0)}45%,100%{transform:translateX(420px)}}
+.dash{stroke-dasharray:8 8;animation:dm 1.2s linear infinite}@keyframes dm{to{stroke-dashoffset:-16}}
+.ring{animation:rg 2.8s ease-out infinite}@keyframes rg{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+.pulse{animation:pl 3s ease-in-out infinite}@keyframes pl{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1200" height="260" rx="22" fill="url(#bg)"/><rect width="1200" height="260" rx="22" fill="url(#grid)"/>
+
+<circle cx="170" cy="130" r="150" fill="url(#glow)" class="pulse"/>
+<g class="fb"><circle class="ring fb" cx="170" cy="130" r="52" fill="none" stroke="#38bdf8" stroke-width="2"/></g>
+<g class="fb"><circle class="ring fb" style="animation-delay:-1.4s" cx="170" cy="130" r="52" fill="none" stroke="#38bdf8" stroke-width="2"/></g>
+<circle cx="170" cy="130" r="52" fill="url(#btn)" stroke="#bae6fd" stroke-opacity=".5" stroke-width="2"/>
+<path d="M156 104 L156 156 L200 130 Z" fill="#fff"/>
+<text x="270" y="86" font-size="15" fill="#7dd3fc" font-weight="700" letter-spacing="3">DEMONSTRATION VIDEO</text>
+<text x="270" y="134" font-size="40" fill="#fff" font-weight="800">See Robin in four minutes</text>
+<text x="270" y="170" font-size="17" fill="#bfdbfe">Sped up to fit every feature inside the 4-minute limit.</text>
+<text x="270" y="196" font-size="17" fill="#bfdbfe">The uncut footage, at normal speed, is in the Drive folder below.</text>
+<g class="f"><rect x="880" y="70" width="270" height="54" rx="27" fill="#fff"/><circle cx="910" cy="97" r="13" fill="#ef4444"/><path d="M906 90 L906 104 L918 97 Z" fill="#fff"/><text x="936" y="104" font-size="18" fill="#0f3d8a" font-weight="800">YouTube · 4 min</text></g>
+<g class="f" style="animation-delay:-1.6s"><rect x="880" y="140" width="270" height="54" rx="27" fill="#fff" fill-opacity=".1" stroke="#7dd3fc" stroke-opacity=".6"/><circle cx="910" cy="167" r="13" fill="#10b981"/><path d="M904 167 l4 4 8 -8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="936" y="174" font-size="18" fill="#fff" font-weight="700">Drive · uncut footage</text></g>
+
+</svg>

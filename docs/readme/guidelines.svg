@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="270" viewBox="0 0 1200 270" role="img" aria-label="Submission checklist: uses Cardano and Midnight, open source under Apache 2.0, documentation and a short demo video">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f3d8a"/><stop offset=".6" stop-color="#0a2a63"/><stop offset="1" stop-color="#061a40"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+<linearGradient id="btn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4fd1"/><stop offset="1" stop-color="#0f2f86"/></linearGradient>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".06"/></pattern>
+</defs>
+<style>text{font-family:Switzer,'Segoe UI',Helvetica,Arial,sans-serif}.fb{transform-box:fill-box;transform-origin:center}
+.f{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-6px)}}
+.sw{animation:sw 6s ease-in-out infinite}@keyframes sw{0%{transform:translateX(0)}45%,100%{transform:translateX(420px)}}
+.dash{stroke-dasharray:8 8;animation:dm 1.2s linear infinite}@keyframes dm{to{stroke-dashoffset:-16}}
+.ring{animation:rg 2.8s ease-out infinite}@keyframes rg{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+.pulse{animation:pl 3s ease-in-out infinite}@keyframes pl{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1200" height="270" rx="22" fill="url(#bg)"/><rect width="1200" height="270" rx="22" fill="url(#grid)"/>
+<text x="40" y="52" font-size="24" fill="#fff" font-weight="700">Built to the UniHack 2026 submission guidelines</text>
+<g class="f" style="animation-delay:-0.0s"><clipPath id="g0"><rect x="40" y="84" width="365" height="150" rx="16"/></clipPath>
+<rect x="40" y="84" width="365" height="150" rx="16" fill="#fff"/>
+<g clip-path="url(#g0)"><rect x="40" y="84" width="365" height="7" fill="#10b981"/><path class="sw" style="animation-delay:0.0s" d="M-70 84h60l-40 150h-60z" fill="#38bdf8" fill-opacity=".14"/></g>
+<circle cx="76" cy="132" r="17" fill="#10b981"/><path d="M68 132 l6 6 11 -12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106" y="130" font-size="21" fill="#0f3d8a" font-weight="800">Cardano + Midnight</text>
+<text x="106" y="150" font-size="14" fill="#0088eb" font-weight="700">Both used for real work</text>
+<text x="64" y="187" font-size="14" fill="#475569">Cardano locks letter hashes and revocation.</text>
+<text x="64" y="208" font-size="14" fill="#475569">Midnight proves one fact, privately.</text></g>
+<g class="f" style="animation-delay:-1.2s"><clipPath id="g1"><rect x="425" y="84" width="365" height="150" rx="16"/></clipPath>
+<rect x="425" y="84" width="365" height="150" rx="16" fill="#fff"/>
+<g clip-path="url(#g1)"><rect x="425" y="84" width="365" height="7" fill="#10b981"/><path class="sw" style="animation-delay:0.5s" d="M315 84h60l-40 150h-60z" fill="#38bdf8" fill-opacity=".14"/></g>
+<circle cx="461" cy="132" r="17" fill="#10b981"/><path d="M453 132 l6 6 11 -12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="491" y="130" font-size="21" fill="#0f3d8a" font-weight="800">Open source</text>
+<text x="491" y="150" font-size="14" fill="#0088eb" font-weight="700">Apache 2.0, public GitHub</text>
+<text x="449" y="187" font-size="14" fill="#475569">Robin's full source is public, licence file</text>
+<text x="449" y="208" font-size="14" fill="#475569">in the repo. UIM Portal has its own public repo.</text></g>
+<g class="f" style="animation-delay:-2.4s"><clipPath id="g2"><rect x="810" y="84" width="365" height="150" rx="16"/></clipPath>
+<rect x="810" y="84" width="365" height="150" rx="16" fill="#fff"/>
+<g clip-path="url(#g2)"><rect x="810" y="84" width="365" height="7" fill="#10b981"/><path class="sw" style="animation-delay:1.0s" d="M700 84h60l-40 150h-60z" fill="#38bdf8" fill-opacity=".14"/></g>
+<circle cx="846" cy="132" r="17" fill="#10b981"/><path d="M838 132 l6 6 11 -12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="876" y="130" font-size="21" fill="#0f3d8a" font-weight="800">Docs + demo video</text>
+<text x="876" y="150" font-size="14" fill="#0088eb" font-weight="700">README, API guide, 4-min demo</text>
+<text x="834" y="187" font-size="14" fill="#475569">Uncut footage also available</text>
+<text x="834" y="208" font-size="14" fill="#475569">at normal speed.</text></g>
+
+</svg>

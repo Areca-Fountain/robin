@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="Robin, the Robin API and the UIM Portal form one verification ecosystem">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f3d8a"/><stop offset=".6" stop-color="#0a2a63"/><stop offset="1" stop-color="#061a40"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+<linearGradient id="btn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4fd1"/><stop offset="1" stop-color="#0f2f86"/></linearGradient>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".06"/></pattern>
+</defs>
+<style>text{font-family:Switzer,'Segoe UI',Helvetica,Arial,sans-serif}.fb{transform-box:fill-box;transform-origin:center}
+.f{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-6px)}}
+.sw{animation:sw 6s ease-in-out infinite}@keyframes sw{0%{transform:translateX(0)}45%,100%{transform:translateX(420px)}}
+.dash{stroke-dasharray:8 8;animation:dm 1.2s linear infinite}@keyframes dm{to{stroke-dashoffset:-16}}
+.ring{animation:rg 2.8s ease-out infinite}@keyframes rg{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+.pulse{animation:pl 3s ease-in-out infinite}@keyframes pl{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1200" height="280" rx="22" fill="url(#bg)"/><rect width="1200" height="280" rx="22" fill="url(#grid)"/>
+<text x="40" y="52" font-size="24" fill="#fff" font-weight="700">The Robin ecosystem</text>
+<text x="40" y="78" font-size="14" fill="#93c5fd">One verification network for companies, developers and universities.</text>
+<g class="f" style="animation-delay:-0.0s"><clipPath id="e0"><rect x="40" y="104" width="365" height="140" rx="16"/></clipPath>
+<rect x="40" y="104" width="365" height="140" rx="16" fill="#fff"/>
+<g clip-path="url(#e0)"><rect x="40" y="104" width="365" height="7" fill="#0088eb"/><path class="sw" style="animation-delay:0.0s" d="M-70 104h60l-40 140h-60z" fill="#38bdf8" fill-opacity=".14"/></g>
+<text x="64" y="150" font-size="24" fill="#0f3d8a" font-weight="800">Robin</text>
+<text x="64" y="174" font-size="14" fill="#0088eb" font-weight="700">robinai.tech</text>
+<text x="64" y="206" font-size="14" fill="#475569">Issue, revoke and verify service letters</text>
+<text x="64" y="226" font-size="14" fill="#475569">on Cardano and Midnight.</text></g>
+<g class="f" style="animation-delay:-1.3s"><clipPath id="e1"><rect x="425" y="104" width="365" height="140" rx="16"/></clipPath>
+<rect x="425" y="104" width="365" height="140" rx="16" fill="#fff"/>
+<g clip-path="url(#e1)"><rect x="425" y="104" width="365" height="7" fill="#0088eb"/><path class="sw" style="animation-delay:0.6s" d="M315 104h60l-40 140h-60z" fill="#38bdf8" fill-opacity=".14"/></g>
+<text x="449" y="150" font-size="24" fill="#0f3d8a" font-weight="800">Robin API</text>
+<text x="449" y="174" font-size="14" fill="#0088eb" font-weight="700">/api/v1</text>
+<text x="449" y="206" font-size="14" fill="#475569">Connects HR systems and partner </text>
+<text x="449" y="226" font-size="14" fill="#475569">portals with an API key.</text></g>
+<g class="f" style="animation-delay:-2.6s"><clipPath id="e2"><rect x="810" y="104" width="365" height="140" rx="16"/></clipPath>
+<rect x="810" y="104" width="365" height="140" rx="16" fill="#fff"/>
+<g clip-path="url(#e2)"><rect x="810" y="104" width="365" height="7" fill="#10b981"/><path class="sw" style="animation-delay:1.2s" d="M700 104h60l-40 140h-60z" fill="#38bdf8" fill-opacity=".14"/></g>
+<text x="834" y="150" font-size="24" fill="#0f3d8a" font-weight="800">UIM Portal</text>
+<text x="834" y="174" font-size="14" fill="#10b981" font-weight="700">uim-system.netlify.app</text>
+<text x="834" y="206" font-size="14" fill="#475569">Universities manage interns and</text>
+<text x="834" y="226" font-size="14" fill="#475569">verify their service letters.</text></g>
+
+</svg>
